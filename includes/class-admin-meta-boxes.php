@@ -101,6 +101,8 @@ class ISOFT_FMF_Admin_Meta_Boxes {
 					'retry'         => __( 'Retry', 'isoft-fm-foundation' ),
 					'error'         => __( 'Error', 'isoft-fm-foundation' ),
 					'networkError'  => __( 'Network error', 'isoft-fm-foundation' ),
+					'linkOffline'   => __( 'The link was not saved: the site could not be reached. Check your connection and try again.', 'isoft-fm-foundation' ),
+					'linkFailed'    => __( 'The link was not saved: the server answered with an error. Try again, or reload the page.', 'isoft-fm-foundation' ),
 					'serverError'   => __( 'Server error', 'isoft-fm-foundation' ),
 					'linked'        => __( 'linked', 'isoft-fm-foundation' ),
 					'alreadyLinked' => __( 'already linked', 'isoft-fm-foundation' ),
