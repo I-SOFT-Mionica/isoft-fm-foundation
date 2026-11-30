@@ -16,6 +16,31 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// The rest of the plugin needs PHP 8.4 and older PHP cannot even read it.
+// WordPress checks "Requires PHP" only when the plugin is activated from
+// the Plugins screen: a copy put in place by FTP, or a host moving the site
+// to an older PHP, would stop every page. Say so, and load nothing else.
+// This file itself must stay readable by old PHP down to this point.
+if ( version_compare( PHP_VERSION, '8.4', '<' ) ) {
+	add_action(
+		'admin_notices',
+		static function () {
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				return;
+			}
+			echo '<div class="notice notice-error"><p>' . esc_html(
+				sprintf(
+					/* translators: 1: required PHP version, 2: the server's PHP version. */
+					__( 'I-Soft File Manager: Foundation needs PHP %1$s or newer. This server runs PHP %2$s, so the plugin is not loaded. Ask your host to update PHP.', 'isoft-fm-foundation' ),
+					'8.4',
+					PHP_VERSION
+				)
+			) . '</p></div>';
+		}
+	);
+	return;
+}
+
 const ISOFT_FMF_VERSION = '0.19.2';
 define( 'ISOFT_FMF_PLUGIN_FILE', __FILE__ );
 define( 'ISOFT_FMF_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

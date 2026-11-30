@@ -861,7 +861,12 @@ class ISOFT_FMF_Shortcodes {
 	 */
 	private static function allowed_html(): array {
 		return array(
-			'div'    => array( 'class' => true ),
+			// id + hidden: the agreement text the modal shows (render_download_button()).
+			'div'    => array(
+				'class'  => true,
+				'id'     => true,
+				'hidden' => true,
+			),
 			'span'   => array( 'class' => true ),
 			'p'      => array( 'class' => true ),
 			'form'   => array(

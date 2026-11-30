@@ -85,6 +85,7 @@ $options = array(
 	'isoft_fmf_enable_counting',
 	'isoft_fmf_enable_logging',
 	'isoft_fmf_enable_detailed_logging',
+	'isoft_fmf_editors_view_logs',
 	'isoft_fmf_log_retention_days',
 	'isoft_fmf_enable_pdf_thumbnails',
 	'isoft_fmf_pdf_thumb_width',

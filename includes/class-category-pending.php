@@ -47,6 +47,10 @@ class ISOFT_FMF_Category_Pending {
 		add_action( 'clean_term_cache', array( self::class, 'flush' ), 10, 2 );
 		add_filter( 'get_the_terms', array( $this, 'hide_on_downloads' ), 20, 3 );
 		add_action( 'template_redirect', array( $this, 'block_archive' ), 5 );
+		// Downloads filed under a pending category: out of the site's own lists
+		// and pages too, as they already are out of the public REST API.
+		add_action( 'pre_get_posts', array( $this, 'hide_downloads_in_queries' ) );
+		add_action( 'template_redirect', array( $this, 'block_single' ), 5 );
 		add_filter( 'wp_sitemaps_taxonomies_query_args', array( $this, 'hide_in_sitemaps' ), 20, 2 );
 
 		add_filter( 'manage_edit-' . self::TAXONOMY . '_columns', array( $this, 'add_column' ) );
@@ -256,6 +260,60 @@ class ISOFT_FMF_Category_Pending {
 				static fn( $term ): bool => ! ( $term instanceof WP_Term ) || ! self::is_hidden( (int) $term->term_id )
 			)
 		);
+	}
+
+	/**
+	 * Whether this download is filed under a category the current request may
+	 * not see because it (or an ancestor) is pending.
+	 */
+	public static function hides_download( int $download_id ): bool {
+		if ( ! self::enforcing() || ! self::ids() ) {
+			return false;
+		}
+		$terms = wp_get_object_terms( $download_id, self::TAXONOMY, array( 'fields' => 'ids' ) );
+		return (bool) array_intersect( array_map( 'intval', is_array( $terms ) ? $terms : array() ), self::hidden_ids() );
+	}
+
+	/**
+	 * Front-end download queries (shortcodes, blocks, archives, search) leave
+	 * out downloads in pending categories. Admin screens are untouched.
+	 */
+	public function hide_downloads_in_queries( WP_Query $query ): void {
+		if ( is_admin() || self::$busy ) {
+			return;
+		}
+		$post_type = $query->get( 'post_type' );
+		$downloads = 'isoft_fmf_file' === $post_type
+			|| ( is_array( $post_type ) && in_array( 'isoft_fmf_file', $post_type, true ) )
+			|| $query->is_tax( array( self::TAXONOMY, 'isoft_fmf_tag' ) )
+			|| $query->is_post_type_archive( 'isoft_fmf_file' );
+		if ( ! $downloads || ! self::enforcing() || ! self::ids() ) {
+			return;
+		}
+		$hidden = self::hidden_ids();
+		if ( ! $hidden ) {
+			return;
+		}
+		$tax_query   = (array) $query->get( 'tax_query' );
+		$tax_query[] = array(
+			'taxonomy'         => self::TAXONOMY,
+			'field'            => 'term_id',
+			'terms'            => $hidden,
+			'operator'         => 'NOT IN',
+			'include_children' => false,
+		);
+		$query->set( 'tax_query', $tax_query );
+	}
+
+	/** A download's own page in a pending category is a 404 for visitors. */
+	public function block_single(): void {
+		if ( ! is_singular( 'isoft_fmf_file' ) || ! self::hides_download( (int) get_queried_object_id() ) ) {
+			return;
+		}
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
 	}
 
 	public function block_archive(): void {

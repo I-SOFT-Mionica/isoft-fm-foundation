@@ -43,6 +43,8 @@ class ISOFT_FMF_Category_ACL {
 
 		// Reject category-change saves when the target is outside the user's reach.
 		add_action( 'save_post_isoft_fmf_file', array( $this, 'enforce_category_on_save' ), 1, 3 );
+		// The same check for block-editor (REST) saves, before anything is written.
+		add_filter( 'rest_pre_insert_isoft_fmf_file', array( $this, 'enforce_category_on_rest' ), 10, 2 );
 
 		// Admin list filter — hide downloads the user can't write.
 		add_action( 'pre_get_posts', array( $this, 'filter_admin_list' ) );
@@ -249,6 +251,36 @@ class ISOFT_FMF_Category_ACL {
 	 * map_meta_cap — a user who can't write the current category can't reach
 	 * the edit screen / REST endpoint / inline-edit action in the first place.
 	 */
+	/**
+	 * Rejects a REST create or update that files the download in a category
+	 * the user cannot write. Runs before the post and its terms are saved, so
+	 * no file is moved into the forbidden folder.
+	 *
+	 * @param stdClass|WP_Error $prepared_post The post about to be saved.
+	 * @param WP_REST_Request   $request       The request.
+	 * @return stdClass|WP_Error
+	 */
+	public function enforce_category_on_rest( $prepared_post, WP_REST_Request $request ) {
+		if ( is_wp_error( $prepared_post ) || ! isset( $request['isoft_fmf_category'] ) ) {
+			return $prepared_post;
+		}
+		$user_id = get_current_user_id();
+		if ( ! $user_id || self::is_unrestricted( $user_id ) ) {
+			return $prepared_post;
+		}
+		foreach ( (array) $request['isoft_fmf_category'] as $term_id ) {
+			$term_id = absint( $term_id );
+			if ( $term_id > 0 && ! self::can_write_category( $user_id, $term_id ) ) {
+				return new WP_Error(
+					'isoft_fmf_category_forbidden',
+					__( 'You do not have permission to save downloads in the target category.', 'isoft-fm-foundation' ),
+					array( 'status' => 403 )
+				);
+			}
+		}
+		return $prepared_post;
+	}
+
 	public function enforce_category_on_save( int $post_id, WP_Post $post, bool $update ): void {
 		unset( $post, $update );
 

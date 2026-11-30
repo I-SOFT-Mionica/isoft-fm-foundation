@@ -285,11 +285,7 @@ class ISOFT_FMF_Rest_Public {
 	 * because it (or an ancestor) is pending.
 	 */
 	private function in_hidden_category( int $download_id ): bool {
-		if ( ! ISOFT_FMF_Category_Pending::enforcing() || ! ISOFT_FMF_Category_Pending::hidden_ids() ) {
-			return false;
-		}
-		$terms = wp_get_object_terms( $download_id, 'isoft_fmf_category', array( 'fields' => 'ids' ) );
-		return (bool) array_intersect( array_map( 'intval', is_array( $terms ) ? $terms : array() ), ISOFT_FMF_Category_Pending::hidden_ids() );
+		return ISOFT_FMF_Category_Pending::hides_download( $download_id );
 	}
 
 	/**

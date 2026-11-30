@@ -16,6 +16,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 
 import { formatBytes, offsetDay, monthLabel } from '../util/format';
+import { adminUrl } from '../util/admin-url';
 
 const ROUTE = '/isoft-fm-foundation/v1/stats/overview';
 
@@ -118,7 +119,7 @@ const TopTable = ( { rows, title, fallbackNote, getId, getTitle, getCount } ) =>
 						const title = getTitle( row );
 						const count = getCount( row );
 						const url   = id
-							? `${ window.location.origin }/wp-admin/post.php?post=${ id }&action=edit`
+							? adminUrl( `post.php?post=${ id }&action=edit` )
 							: '';
 						return (
 							<tr key={ id || idx }>

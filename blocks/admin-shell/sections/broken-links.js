@@ -28,6 +28,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 
 import { formatDate } from '../util/format';
+import { adminUrl } from '../util/admin-url';
 
 const LIST_ROUTE = '/isoft-fm-foundation/v1/broken-links';
 
@@ -340,7 +341,7 @@ const BrokenLinksSection = ( { bootstrap } ) => {
 				label:         __( 'Download', 'isoft-fm-foundation' ),
 				enableSorting: false,
 				render:        ( { item } ) => {
-					const url = `${ window.location.origin }/wp-admin/post.php?post=${ item.download_id }&action=edit`;
+					const url = adminUrl( `post.php?post=${ item.download_id }&action=edit` );
 					return item.download_id
 						? <a href={ url }>{ item.download_title || `#${ item.download_id }` }</a>
 						: <em>{ __( '(deleted)', 'isoft-fm-foundation' ) }</em>;

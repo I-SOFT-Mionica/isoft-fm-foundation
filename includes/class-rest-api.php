@@ -105,7 +105,7 @@ class ISOFT_FMF_Rest_Api {
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'get_logs' ),
-				'permission_callback' => array( $this, 'logs_permission' ),
+				'permission_callback' => array( $this, 'log_read_permission' ),
 				'args'                => array(
 					'per_page'    => array(
 						'default'           => 25,
@@ -145,6 +145,11 @@ class ISOFT_FMF_Rest_Api {
 	 */
 	public function logs_permission(): bool {
 		return current_user_can( 'isoft_fmf_view_logs' );
+	}
+
+	/** The download log itself: administrators, or editors when the setting allows. */
+	public function log_read_permission(): bool {
+		return ISOFT_FMF_Log_Access::can_view();
 	}
 
 	// -------------------------------------------------------------------------
@@ -379,127 +384,9 @@ class ISOFT_FMF_Rest_Api {
 		$search      = trim( (string) $request->get_param( 'search' ) );
 		$offset      = ( $page - 1 ) * $per_page;
 
-		// Literal-prepare pattern: each branch passes a single string literal
-		// as the first arg of $wpdb->prepare(), so sniffs can verify safety
-		// without tracing concatenated $where/$base_sql variables. Search adds
-		// a second dimension to the existing download_id filter, so four
-		// explicit branches cover {none, search, download, download+search}.
-		// Search matches on download title, file name, or user IP — the
-		// three columns admins look up to chase down a specific event.
-		$like = $search !== '' ? '%' . $wpdb->esc_like( $search ) . '%' : '';
-
-		if ( $download_id > 0 && $search !== '' ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- REST endpoint on custom log table; pagination prevents query-cache benefit.
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT l.id, l.download_id, p.post_title AS download_title,
-					        l.file_id, f.file_name, l.user_id, l.user_login, l.ip_address AS user_ip,
-					        l.user_agent, l.downloaded_at
-					   FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  WHERE l.download_id = %d
-					    AND ( p.post_title LIKE %s OR f.file_name LIKE %s OR l.ip_address LIKE %s )
-					  ORDER BY l.downloaded_at DESC
-					  LIMIT %d OFFSET %d",
-					$download_id,
-					$like,
-					$like,
-					$like,
-					$per_page,
-					$offset
-				)
-			);
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- REST endpoint on custom log table; count cannot be cached due to live filter.
-			$total = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  WHERE l.download_id = %d
-					    AND ( p.post_title LIKE %s OR f.file_name LIKE %s OR l.ip_address LIKE %s )",
-					$download_id,
-					$like,
-					$like,
-					$like
-				)
-			);
-		} elseif ( $download_id > 0 ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- REST endpoint on custom log table; pagination prevents query-cache benefit.
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT l.id, l.download_id, p.post_title AS download_title,
-					        l.file_id, f.file_name, l.user_id, l.user_login, l.ip_address AS user_ip,
-					        l.user_agent, l.downloaded_at
-					   FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  WHERE l.download_id = %d
-					  ORDER BY l.downloaded_at DESC
-					  LIMIT %d OFFSET %d",
-					$download_id,
-					$per_page,
-					$offset
-				)
-			);
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- REST endpoint on custom log table; count cannot be cached due to live filter.
-			$total = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM {$wpdb->prefix}isoft_fmf_download_log l WHERE l.download_id = %d",
-					$download_id
-				)
-			);
-		} elseif ( $search !== '' ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- REST endpoint on custom log table; pagination prevents query-cache benefit.
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT l.id, l.download_id, p.post_title AS download_title,
-					        l.file_id, f.file_name, l.user_id, l.user_login, l.ip_address AS user_ip,
-					        l.user_agent, l.downloaded_at
-					   FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  WHERE ( p.post_title LIKE %s OR f.file_name LIKE %s OR l.ip_address LIKE %s )
-					  ORDER BY l.downloaded_at DESC
-					  LIMIT %d OFFSET %d",
-					$like,
-					$like,
-					$like,
-					$per_page,
-					$offset
-				)
-			);
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- REST endpoint on custom log table; count cannot be cached due to live filter.
-			$total = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  WHERE ( p.post_title LIKE %s OR f.file_name LIKE %s OR l.ip_address LIKE %s )",
-					$like,
-					$like,
-					$like
-				)
-			);
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- REST endpoint on custom log table; pagination prevents query-cache benefit.
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT l.id, l.download_id, p.post_title AS download_title,
-					        l.file_id, f.file_name, l.user_id, l.user_login, l.ip_address AS user_ip,
-					        l.user_agent, l.downloaded_at
-					   FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  ORDER BY l.downloaded_at DESC
-					  LIMIT %d OFFSET %d",
-					$per_page,
-					$offset
-				)
-			);
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- REST endpoint on custom log table; full-table count, no cache layer.
-			$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}isoft_fmf_download_log" );
-		}
+		$page_rows = ISOFT_FMF_Log_Access::page( $download_id, $search, $per_page, $offset );
+		$rows      = $page_rows['rows'];
+		$total     = $page_rows['total'];
 
 		// Wrap items + pagination metadata in a single response object so
 		// the React client can consume one parsed payload. The original

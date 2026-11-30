@@ -64,6 +64,13 @@ const TAB_SCHEMAS = {
 			default: 0,
 		},
 		{
+			key:     'isoft_fmf_editors_view_logs',
+			label:   __( 'Editors can view the download log', 'isoft-fm-foundation' ),
+			type:    'toggle',
+			help:    __( 'Off: only administrators see who downloaded what (and, with the option above, IP addresses). On: editors see it too, for the categories assigned to them on their profile. Statistics stay visible to editors either way.', 'isoft-fm-foundation' ),
+			default: 0,
+		},
+		{
 			key:     'isoft_fmf_log_retention_days',
 			label:   __( 'Log Retention (days)', 'isoft-fm-foundation' ),
 			type:    'number',

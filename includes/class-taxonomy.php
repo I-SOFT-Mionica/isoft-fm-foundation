@@ -232,7 +232,7 @@ class ISOFT_FMF_Taxonomy {
 		if ( ! wp_verify_nonce( $nonce, 'update-tag_' . $term_id ) && ! wp_verify_nonce( $nonce, 'add-tag' ) ) {
 			return;
 		}
-		if ( ! current_user_can( 'manage_categories' ) ) {
+		if ( ! current_user_can( 'isoft_fmf_manage_categories' ) ) {
 			return;
 		}
 

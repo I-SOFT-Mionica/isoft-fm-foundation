@@ -234,6 +234,7 @@ class ISOFT_FMF_Admin_Shell {
 
 		$payload = array(
 			'active'     => $active,
+			'adminUrl'   => admin_url(),
 			'badgeCount' => self::badge_count(),
 			'licenses'   => (object) array(),
 			'tools'      => (object) array(),
@@ -262,8 +263,11 @@ class ISOFT_FMF_Admin_Shell {
 	 * so it's available before Tools is visited.
 	 */
 	private static function tools_slice( string $sub ): array {
-		$out = array(
-			'initialSub' => in_array( $sub, array( 'stats', 'log', 'broken-links' ), true ) ? $sub : 'stats',
+		$can_view_log = ISOFT_FMF_Log_Access::can_view();
+		$subs         = $can_view_log ? array( 'stats', 'log', 'broken-links' ) : array( 'stats', 'broken-links' );
+		$out          = array(
+			'initialSub' => in_array( $sub, $subs, true ) ? $sub : 'stats',
+			'canViewLog' => $can_view_log,
 		);
 		switch ( $out['initialSub'] ) {
 			case 'stats':
@@ -297,37 +301,33 @@ class ISOFT_FMF_Admin_Shell {
 
 		$per_page = 25;
 
-		// Replicates GET /logs default view: no filter, no search,
-		// page 1, ORDER BY downloaded_at DESC LIMIT 25.
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-shot inline-bootstrap read; freshness > cache.
-		$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}isoft_fmf_download_log" );
-		$rows  = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT l.id, l.download_id, p.post_title AS download_title,
-				        l.file_id, f.file_name, l.user_id, l.user_login, l.ip_address AS user_ip,
-				        l.user_agent, l.downloaded_at
-				   FROM {$wpdb->prefix}isoft_fmf_download_log l
-				   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-				   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-				  ORDER BY l.downloaded_at DESC
-				  LIMIT %d",
-				$per_page
-			)
-		) ?: array();
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		// Same rows, scope and permission as GET /logs (page 1, no filter).
+		$first = ISOFT_FMF_Log_Access::page( 0, '', $per_page, 0 );
+		$total = $first['total'];
+		$rows  = $first['rows'];
 
 		// Log section's filter-by-download dropdown. get_posts()
 		// defaults suppress_filters=true — no explicit key needed.
-		$downloads       = get_posts(
-			array(
-				'post_type'      => 'isoft_fmf_file',
-				'post_status'    => 'any',
-				'posts_per_page' => 100,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
-				'no_found_rows'  => true,
-			)
+		$query_args = array(
+			'post_type'      => 'isoft_fmf_file',
+			'post_status'    => 'any',
+			'posts_per_page' => 100,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+			'no_found_rows'  => true,
 		);
+		// A category-restricted reader picks only from their own downloads.
+		$scope = ISOFT_FMF_Log_Access::scope();
+		if ( null !== $scope ) {
+			$query_args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- At most 100 rows, admin only.
+				array(
+					'taxonomy' => 'isoft_fmf_category',
+					'field'    => 'term_id',
+					'terms'    => $scope ? $scope : array( 0 ),
+				),
+			);
+		}
+		$downloads       = get_posts( $query_args );
 		$downloads_shape = array_map(
 			static function ( WP_Post $p ): array {
 				return array(

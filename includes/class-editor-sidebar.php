@@ -53,6 +53,17 @@ class ISOFT_FMF_Editor_Sidebar {
 			true
 		);
 
+		wp_add_inline_script(
+			self::SCRIPT_HANDLE,
+			sprintf(
+				'window.isoftFmfAdminUrl = %s; window.isoftFmfCanViewLog = %s; window.isoftFmfAllowedCategories = %s;',
+				wp_json_encode( admin_url() ),
+				ISOFT_FMF_Log_Access::can_view() ? 'true' : 'false',
+				wp_json_encode( ISOFT_FMF_Category_Acl::is_unrestricted( get_current_user_id() ) ? null : array_keys( ISOFT_FMF_Category_Acl::get_effective( get_current_user_id() ) ) )
+			),
+			'before'
+		);
+
 		wp_set_script_translations(
 			self::SCRIPT_HANDLE,
 			'isoft-fm-foundation',
