@@ -511,8 +511,9 @@
 					}
 				}
 			).fail(
-				function () {
-					alert( ISOFT_FMF.i18n.error );
+				function ( xhr ) {
+					// Status 0: no answer at all (offline, or the site unreachable).
+					alert( xhr && 0 === xhr.status ? ISOFT_FMF.i18n.linkOffline : ISOFT_FMF.i18n.linkFailed );
 				}
 			).always(
 				function () {

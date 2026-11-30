@@ -2,9 +2,9 @@
 Contributors: chillic
 Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.19.1
+Stable tag: 0.19.2-dev
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,15 +16,15 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 0.19.2 =
+
+**Find any download in seconds.** The Downloads list in the admin can now be filtered by category (subcategories included), by file format such as PDF or DOCX, and by kind: uploaded files, external links or remote files. Click the Downloads column to see the most and least downloaded items, and each download's category is now shown once instead of twice.
+
+**Ready for WordPress 7.2.** Tested with the new WordPress release. And if adding an external link fails because the connection dropped, the message now says so plainly.
+
 = What's new in 0.19.1 =
 
 **The Files box behaves.** In the block editor, the "Manage files" button in the sidebar now opens the panel below the editor when it is collapsed, and takes you straight to the Files box. Adding a link no longer risks adding it twice: the button waits until the link is saved, and the new link appears in the list right away without reloading the page.
-
-= What's new in 0.19.0 =
-
-**Lighter and tidier.** This release removes code left over from the admin screens that were replaced in version 0.12, and some one-time upgrade steps that no site can need any more. Activating or updating the plugin does a little less work.
-
-**A few long-standing rough edges fixed.** Adding a license with the slug left blank works again (it is made from the title, as the screen promises), and the Licenses screen no longer marks every license as the default, so editing one can't quietly change the default for new downloads. A download's own page now also shows a license it inherits from its category. Adding an external link to a download no longer reloads the editor, so nothing you were typing is lost. The Tools screens stop writing a warning to the debug log on every visit. And when you choose to delete all plugin data, uninstalling now really removes everything: categories, tags and the last few settings included.
 
 = Key features =
 
@@ -319,6 +319,13 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 0.19.2 =
+
+* **Fixed:** the Downloads list can be filtered by category, file format and kind.
+* **Fixed:** sorting by the Downloads column, and the category shown twice in the list.
+* **Fixed:** a clear message when adding a link fails because the site could not be reached.
+* Tested up to WordPress 7.2.
+
 = 0.19.1 =
 
 * **Fixed:** the "Manage files" button did nothing when the panel below the block editor was collapsed.
@@ -512,6 +519,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.19.2 =
+Filters for the Downloads list, sorting by downloads, and tested with WordPress 7.2. No database changes.
 
 = 0.19.1 =
 Fixes the "Manage files" button in the block editor and stops links being added twice. No database changes.
