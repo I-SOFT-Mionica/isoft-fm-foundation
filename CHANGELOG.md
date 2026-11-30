@@ -12,6 +12,7 @@ Fixes from a pre-1.0 code review.
 
 ### Fixed
 
+- Category dropdowns in the block editor (download sidebar, Download List, Download Button, Category Grid) sorted terms by their own name with a dash prefix, so subcategories were listed away from their parents. New `blocks/shared/category-picker.js`: tree order, full-path labels, `ComboboxControl` search (case- and accent-insensitive). The Download Button block loaded only the first 100 categories (`per_page: 100`); it now loads all. The Category Grid block accepts any category with subcategories as the parent, not only top-level ones.
 - Block-editor (REST) saves did not check the category against the user's assigned categories (`enforce_category_on_save()` reads only the classic form). `rest_pre_insert_isoft_fmf_file` now rejects a category the user cannot write with `isoft_fmf_category_forbidden` (403), before anything is saved. The editor sidebar offers only the user's categories (`window.isoftFmfAllowedCategories`).
 - Downloads in a pending category were hidden from the public REST API but not from the site: front-end queries (`pre_get_posts`), the download's own page (404), and the download and bundle handlers (404) now leave them out for users who cannot manage categories. New `ISOFT_FMF_Category_Pending::hides_download()`.
 - `ajax_save_order()` checked `edit_posts`; it now reorders only files of downloads the user can edit.

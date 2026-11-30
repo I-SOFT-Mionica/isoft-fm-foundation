@@ -22,6 +22,8 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 
 **Department access, everywhere.** Editors limited to some categories can now only file downloads in those categories from the block editor too, and the category list there shows just their own. Downloads in a category that is still waiting for approval no longer appear on the site, or download, until it is approved.
 
+**Find any category in seconds.** Wherever you pick a category, in a download's settings or in the Download List, Download Button and Category Grid blocks, categories now appear in their real tree order with the full path, and you can type any part of a name to find it. On sites with hundreds of categories this replaces a long list where subcategories were scattered away from their parents.
+
 **A round of fixes from a code review.** Download buttons with an agreement work in download lists again, changing the address of downloads or categories in Settings takes effect at once, files in subfolders download correctly with the nginx serving option, admin links work when WordPress lives in a subfolder, and the download limit counts each hour fairly. On a server with too old a PHP, the plugin now explains why instead of stopping the site.
 
 = What's new in 0.19.2 =
@@ -327,6 +329,7 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 * **Changed:** the download log is for administrators only unless "Editors can view the download log" is on; editors then see their own categories.
 * **Fixed:** editors limited to some categories could file downloads elsewhere from the block editor.
+* **Fixed:** category pickers in the block editor listed subcategories away from their parents; they are now searchable and in tree order, and the Download Button block offers every category, not only the first 100.
 * **Fixed:** downloads in a category awaiting approval were listed and downloadable on the site.
 * **Fixed:** agreement pop-ups in download lists, address changes in Settings, nginx serving of files in subfolders, admin links on subfolder installs, the hourly download limit, and spreadsheet-safe log exports.
 * **Improved:** a clear notice instead of a crash on servers with PHP older than 8.4.
