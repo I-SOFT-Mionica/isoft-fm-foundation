@@ -7,11 +7,13 @@
  */
 import { __ } from '@wordpress/i18n';
 import { useBlockProps } from '@wordpress/block-editor';
-import { Spinner, TextControl, SelectControl, Button } from '@wordpress/components';
+import { Spinner, TextControl, Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { useState, useEffect, useRef } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
+
+import { CategoryPicker } from '../shared/category-picker';
 
 const DEBOUNCE_MS = 300;
 
@@ -29,8 +31,8 @@ export default function Edit( { attributes, setAttributes } ) {
 	const categories = useSelect(
 		( select ) =>
 			select( coreStore ).getEntityRecords( 'taxonomy', 'isoft_fmf_category', {
-				per_page: 100,
-				_fields: 'id,name',
+				per_page: -1,
+				_fields: 'id,name,parent',
 				orderby: 'name',
 				order: 'asc',
 			} ),
@@ -72,11 +74,6 @@ export default function Edit( { attributes, setAttributes } ) {
 			if ( debounceRef.current ) clearTimeout( debounceRef.current );
 		};
 	}, [ query, categoryFilter, downloadId ] );
-
-	const categoryOptions = [
-		{ label: __( 'All categories', 'isoft-fm-foundation' ), value: 0 },
-		...( categories ?? [] ).map( ( c ) => ( { label: c.name, value: c.id } ) ),
-	];
 
 	// ── SELECTED STATE ──────────────────────────────────────────────────────────
 	if ( downloadId ) {
@@ -154,14 +151,12 @@ export default function Edit( { attributes, setAttributes } ) {
 						{ ! categories ? (
 							<Spinner />
 						) : (
-							<SelectControl
+							<CategoryPicker
 								label={ __( 'Category', 'isoft-fm-foundation' ) }
-								hideLabelFromVision
+								hideLabel
 								value={ categoryFilter }
-								options={ categoryOptions }
-								onChange={ ( val ) => setCategoryFilter( Number( val ) ) }
-								__next40pxDefaultSize
-								__nextHasNoMarginBottom
+								onChange={ setCategoryFilter }
+								terms={ categories }
 							/>
 						) }
 					</div>
