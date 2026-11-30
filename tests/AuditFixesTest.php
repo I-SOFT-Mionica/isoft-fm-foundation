@@ -47,7 +47,7 @@ class AuditFixesTest extends WP_UnitTestCase {
 
 	public function test_rest_create_in_a_forbidden_category_is_rejected(): void {
 		wp_set_current_user( $this->editor );
-		$request = new WP_REST_Request( 'POST', '/wp/v2/isoft_fmf_file' );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/isoft-fmf-downloads' );
 		$request->set_body_params(
 			array(
 				'title'              => 'Sneaky',
@@ -63,7 +63,7 @@ class AuditFixesTest extends WP_UnitTestCase {
 	public function test_rest_move_out_of_own_category_is_rejected(): void {
 		$id = $this->download_in( $this->allowed_cat, 'draft' );
 		wp_set_current_user( $this->editor );
-		$request = new WP_REST_Request( 'POST', '/wp/v2/isoft_fmf_file/' . $id );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/isoft-fmf-downloads/' . $id );
 		$request->set_body_params( array( 'isoft_fmf_category' => array( $this->other_cat ) ) );
 		$this->assertSame( 403, rest_do_request( $request )->get_status() );
 		$this->assertSame( array( $this->allowed_cat ), wp_get_object_terms( $id, 'isoft_fmf_category', array( 'fields' => 'ids' ) ) );
@@ -71,7 +71,7 @@ class AuditFixesTest extends WP_UnitTestCase {
 
 	public function test_rest_save_in_own_category_works(): void {
 		wp_set_current_user( $this->editor );
-		$request = new WP_REST_Request( 'POST', '/wp/v2/isoft_fmf_file' );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/isoft-fmf-downloads' );
 		$request->set_body_params(
 			array(
 				'title'              => 'Fine',
@@ -187,9 +187,10 @@ class AuditFixesTest extends WP_UnitTestCase {
 		$this->assertFalse( ISOFT_FMF_Download_Handler::rate_limited( 2 ) );
 		$this->assertTrue( ISOFT_FMF_Download_Handler::rate_limited( 2 ) );
 
+		// Two counted so far. HEAD requests are checked but not counted.
 		$_SERVER['REQUEST_METHOD'] = 'HEAD';
-		$this->assertTrue( ISOFT_FMF_Download_Handler::rate_limited( 5 ) );
-		$this->assertTrue( ISOFT_FMF_Download_Handler::rate_limited( 3 ) );
+		$this->assertFalse( ISOFT_FMF_Download_Handler::rate_limited( 3 ) );
+		$this->assertFalse( ISOFT_FMF_Download_Handler::rate_limited( 3 ) );
 		$_SERVER['REQUEST_METHOD'] = 'GET';
 		$this->assertFalse( ISOFT_FMF_Download_Handler::rate_limited( 3 ) );
 		$this->assertTrue( ISOFT_FMF_Download_Handler::rate_limited( 3 ) );
