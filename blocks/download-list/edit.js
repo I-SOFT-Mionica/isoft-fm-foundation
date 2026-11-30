@@ -14,6 +14,8 @@ import {
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 
+import { CategoryPicker, categoryPath } from '../shared/category-picker';
+
 export default function Edit( { attributes, setAttributes } ) {
 	const { category, includeSubcategories, tag, limit, orderby, order, layout, showSearch } = attributes;
 	const blockProps = useBlockProps();
@@ -42,14 +44,6 @@ export default function Edit( { attributes, setAttributes } ) {
 		[]
 	);
 
-	const categoryOptions = [
-		{ label: __( '— All categories —', 'isoft-fm-foundation' ), value: 0 },
-		...( categories ?? [] ).map( ( cat ) => ( {
-			label: ( cat.parent ? '— ' : '' ) + cat.name,
-			value: cat.id,
-		} ) ),
-	];
-
 	const tagOptions = [
 		{ label: __( '— All tags —', 'isoft-fm-foundation' ), value: 0 },
 		...( tags ?? [] ).map( ( t ) => ( { label: t.name, value: t.id } ) ),
@@ -65,13 +59,12 @@ export default function Edit( { attributes, setAttributes } ) {
 						<Spinner />
 					) : (
 						<>
-							<SelectControl
+							<CategoryPicker
 								label={ __( 'Category', 'isoft-fm-foundation' ) }
+								help={ __( 'Leave empty to list all categories.', 'isoft-fm-foundation' ) }
 								value={ category }
-								options={ categoryOptions }
-								onChange={ ( val ) => setAttributes( { category: Number( val ) } ) }
-								__next40pxDefaultSize
-								__nextHasNoMarginBottom
+								onChange={ ( id ) => setAttributes( { category: id } ) }
+								terms={ categories }
 							/>
 							<ToggleControl
 								label={ __( 'Include subcategories', 'isoft-fm-foundation' ) }
@@ -154,7 +147,7 @@ export default function Edit( { attributes, setAttributes } ) {
 				>
 					{ category > 0 && (
 						<p style={ { margin: 0, fontSize: '12px', opacity: 0.8 } }>
-							{ categoryOptions.find( ( o ) => o.value === category )?.label }
+							{ categoryPath( categories, category ) }
 							{ tag > 0 && ' · ' + tagOptions.find( ( o ) => o.value === tag )?.label }
 						</p>
 					) }

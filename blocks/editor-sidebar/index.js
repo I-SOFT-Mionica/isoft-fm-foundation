@@ -59,6 +59,7 @@ import apiFetch from '@wordpress/api-fetch';
 import domReady from '@wordpress/dom-ready';
 
 import { adminUrl } from '../admin-shell/util/admin-url';
+import { CategoryPicker } from '../shared/category-picker';
 
 const POST_TYPE       = 'isoft_fmf_file';
 const TAXONOMY        = 'isoft_fmf_category';
@@ -117,8 +118,10 @@ const CategoryPanel = () => {
 	);
 	// A user limited to some categories is offered only those (null: no limit).
 	// The server rejects any other category on save either way.
-	const allowed = window.isoftFmfAllowedCategories;
-	const terms   = Array.isArray( allowed ) && Array.isArray( allTerms )
+	const allowed = Array.isArray( window.isoftFmfAllowedCategories )
+		? window.isoftFmfAllowedCategories
+		: null;
+	const terms   = allowed && Array.isArray( allTerms )
 		? allTerms.filter( ( t ) => allowed.includes( t.id ) )
 		: allTerms;
 
@@ -159,35 +162,10 @@ const CategoryPanel = () => {
 		);
 	}
 
-	// One option per term, indented by depth. Linear walk — category
-	// counts are in the hundreds at most.
-	const byId    = Object.fromEntries( terms.map( ( t ) => [ t.id, t ] ) );
-	const depthOf = ( term ) => {
-		let depth = 0;
-		let cur   = term;
-		while ( cur && cur.parent && byId[ cur.parent ] ) {
-			depth += 1;
-			cur = byId[ cur.parent ];
-		}
-		return depth;
-	};
+	const currentId = assignedIds.length ? assignedIds[ 0 ] : 0;
 
-	const options = [
-		{
-			label: __( '— Select a category —', 'isoft-fm-foundation' ),
-			value: '',
-		},
-		...terms.map( ( term ) => ( {
-			label: `${ '— '.repeat( depthOf( term ) ) }${ term.name }`,
-			value: String( term.id ),
-		} ) ),
-	];
-
-	const currentId = assignedIds.length ? String( assignedIds[ 0 ] ) : '';
-
-	const onChange = ( value ) => {
-		const next = value ? [ parseInt( value, 10 ) ] : [];
-		editPost( { [ TAXONOMY ]: next } );
+	const onChange = ( id ) => {
+		editPost( { [ TAXONOMY ]: id ? [ id ] : [] } );
 	};
 
 	return (
@@ -196,14 +174,14 @@ const CategoryPanel = () => {
 			title={ __( 'Category', 'isoft-fm-foundation' ) }
 			className="isoft-fmf-category-panel"
 		>
-			<SelectControl
+			{ /* Paths come from every term; only the allowed ones are offered. */ }
+			<CategoryPicker
 				label={ __( 'Category', 'isoft-fm-foundation' ) }
-				hideLabelFromVision
+				hideLabel
 				value={ currentId }
-				options={ options }
 				onChange={ onChange }
-				__next40pxDefaultSize
-				__nextHasNoMarginBottom
+				terms={ allTerms }
+				only={ allowed }
 			/>
 			<p style={ { color: '#646970', fontSize: '12px', marginTop: '8px' } }>
 				{ __(

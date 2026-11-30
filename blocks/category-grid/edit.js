@@ -5,14 +5,16 @@ import { __ } from '@wordpress/i18n';
 import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
 import {
 	PanelBody,
-	SelectControl,
 	RangeControl,
 	ToggleControl,
 	Spinner,
 	Placeholder,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
+import { useMemo } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
+
+import { CategoryPicker, categoryPath } from '../shared/category-picker';
 
 export default function Edit( { attributes, setAttributes } ) {
 	const { parent, columns, showCount, showDescription } = attributes;
@@ -38,13 +40,11 @@ export default function Edit( { attributes, setAttributes } ) {
 	const isLoading = allCategories === null || allCategories === undefined;
 	const topCategories = ( allCategories ?? [] ).filter( ( c ) => c.parent === 0 );
 
-	const parentOptions = [
-		{ label: __( '— Top level —', 'isoft-fm-foundation' ), value: 0 },
-		...topCategories.map( ( cat ) => ( {
-			label: cat.name,
-			value: cat.id,
-		} ) ),
-	];
+	// Only categories that have subcategories make sense as the parent.
+	const hasChildren = useMemo( () => {
+		const parents = new Set( ( allCategories ?? [] ).map( ( c ) => c.parent ) );
+		return ( c ) => parents.has( c.id );
+	}, [ allCategories ] );
 
 	return (
 		<>
@@ -60,14 +60,13 @@ export default function Edit( { attributes, setAttributes } ) {
 							) }
 						</p>
 					) : (
-						<SelectControl
+						<CategoryPicker
 							label={ __( 'Show children of', 'isoft-fm-foundation' ) }
 							value={ parent }
-							options={ parentOptions }
-							onChange={ ( val ) => setAttributes( { parent: Number( val ) } ) }
-							help={ __( 'Select a parent to show its subcategories, or leave as top level.', 'isoft-fm-foundation' ) }
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
+							onChange={ ( id ) => setAttributes( { parent: id } ) }
+							terms={ allCategories }
+							filter={ hasChildren }
+							help={ __( 'Choose a category to show its subcategories, or leave empty for the top level.', 'isoft-fm-foundation' ) }
 						/>
 					) }
 				</PanelBody>
@@ -108,7 +107,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						{ __( 'columns', 'isoft-fm-foundation' ) }
 						{ parent > 0 &&
 							' · ' +
-								( parentOptions.find( ( o ) => o.value === parent )?.label ?? '' ) }
+								categoryPath( allCategories, parent ) }
 					</p>
 				</Placeholder>
 			</div>
