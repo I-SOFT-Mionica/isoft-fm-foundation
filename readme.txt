@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.19.2
+Stable tag: 0.19.3-dev
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,15 +16,19 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 0.19.3 =
+
+**Your download log stays private.** The download log shows who downloaded what, and with detailed logging also visitors' IP addresses, so it is now for administrators only. If your editors need it, turn on "Editors can view the download log" under Settings; each editor then sees the entries for the categories assigned to them. Statistics stay open to editors as before.
+
+**Department access, everywhere.** Editors limited to some categories can now only file downloads in those categories from the block editor too, and the category list there shows just their own. Downloads in a category that is still waiting for approval no longer appear on the site, or download, until it is approved.
+
+**A round of fixes from a code review.** Download buttons with an agreement work in download lists again, changing the address of downloads or categories in Settings takes effect at once, files in subfolders download correctly with the nginx serving option, admin links work when WordPress lives in a subfolder, and the download limit counts each hour fairly. On a server with too old a PHP, the plugin now explains why instead of stopping the site.
+
 = What's new in 0.19.2 =
 
 **Find any download in seconds.** The Downloads list in the admin can now be filtered by category (subcategories included), by file format such as PDF or DOCX, and by kind: uploaded files, external links or remote files. Click the Downloads column to see the most and least downloaded items, and each download's category is now shown once instead of twice.
 
 **Ready for WordPress 7.2.** Tested with the new WordPress release. And if adding an external link fails because the connection dropped, the message now says so plainly.
-
-= What's new in 0.19.1 =
-
-**The Files box behaves.** In the block editor, the "Manage files" button in the sidebar now opens the panel below the editor when it is collapsed, and takes you straight to the Files box. Adding a link no longer risks adding it twice: the button waits until the link is saved, and the new link appears in the list right away without reloading the page.
 
 = Key features =
 
@@ -319,6 +323,14 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 0.19.3 =
+
+* **Changed:** the download log is for administrators only unless "Editors can view the download log" is on; editors then see their own categories.
+* **Fixed:** editors limited to some categories could file downloads elsewhere from the block editor.
+* **Fixed:** downloads in a category awaiting approval were listed and downloadable on the site.
+* **Fixed:** agreement pop-ups in download lists, address changes in Settings, nginx serving of files in subfolders, admin links on subfolder installs, the hourly download limit, and spreadsheet-safe log exports.
+* **Improved:** a clear notice instead of a crash on servers with PHP older than 8.4.
+
 = 0.19.2 =
 
 * **Fixed:** the Downloads list can be filtered by category, file format and kind.
@@ -519,6 +531,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.19.3 =
+Privacy and access fixes. The download log becomes administrators-only: if your editors use it, turn on "Editors can view the download log" in Settings after updating. No database changes.
 
 = 0.19.2 =
 Filters for the Downloads list, sorting by downloads, and tested with WordPress 7.2. No database changes.

@@ -2,6 +2,28 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (0.19.3)
+
+Fixes from a pre-1.0 code review.
+
+### Changed
+
+- The download log (Tools > Download Log, `GET /logs`, the screen's inlined first page, the editor sidebar's log link) is for users with `isoft_fmf_manage_settings` unless the new option `isoft_fmf_editors_view_logs` (Settings > General, off by default) is on. Editors then see only entries of downloads in their assigned categories (`ISOFT_FMF_Category_Acl`). `isoft_fmf_view_logs` still opens Tools and Statistics. New class `ISOFT_FMF_Log_Access` (`can_view()`, `scope()`, `page()`) holds the check and the single log query; `GET /logs` uses the new `log_read_permission()`.
+
+### Fixed
+
+- Block-editor (REST) saves did not check the category against the user's assigned categories (`enforce_category_on_save()` reads only the classic form). `rest_pre_insert_isoft_fmf_file` now rejects a category the user cannot write with `isoft_fmf_category_forbidden` (403), before anything is saved. The editor sidebar offers only the user's categories (`window.isoftFmfAllowedCategories`).
+- Downloads in a pending category were hidden from the public REST API but not from the site: front-end queries (`pre_get_posts`), the download's own page (404), and the download and bundle handlers (404) now leave them out for users who cannot manage categories. New `ISOFT_FMF_Category_Pending::hides_download()`.
+- `ajax_save_order()` checked `edit_posts`; it now reorders only files of downloads the user can edit.
+- X-Accel-Redirect sent only the file's basename, so files in category folders failed. `ISOFT_FMF_Download_Handler::internal_path()` keeps the folders and URL-encodes each segment.
+- Rate limit: each download restarted the hour, and HEAD requests counted. `ISOFT_FMF_Download_Handler::rate_limited()` anchors the hour at the first counted request and only checks HEAD requests. Counts stored by older versions carry over.
+- CSV exports: cells starting with `=`, `+`, `-`, `@`, tab or carriage return get a leading apostrophe (`isoft_fmf_csv_cell()`).
+- `ISOFT_FMF_Shortcodes::allowed_html()` lacked `id` and `hidden` on `div`, so download lists showed the agreement text inline and the modal stayed empty.
+- Changing `isoft_fmf_archive_slug`, `isoft_fmf_category_slug` or `isoft_fmf_tag_slug` did not queue a rewrite flush (`ISOFT_FMF_Post_Type::queue_rewrite_flush()`).
+- Admin links in Tools and the editor sidebar were built from `window.location.origin + '/wp-admin/'`, wrong when WordPress is in a subfolder; they use `admin_url()`.
+- The category form and its fields checked `manage_categories` instead of `isoft_fmf_manage_categories`.
+- On PHP older than 8.4 (a copy put in place by FTP, or a host moving the site to older PHP) the plugin was a fatal error on every page. The main file now shows an admin notice and loads nothing else.
+
 ## [0.19.2] — 2026-11-30
 
 ### Fixed
