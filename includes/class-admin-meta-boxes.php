@@ -174,7 +174,16 @@ class ISOFT_FMF_Admin_Meta_Boxes {
 		if ( ! is_array( $order ) ) {
 			wp_send_json_error();
 		}
-		( new ISOFT_FMF_Files_Service() )->reorder( $order );
+		// edit_posts alone would let any contributor reorder any download's files.
+		$service = new ISOFT_FMF_Files_Service();
+		$allowed = array();
+		foreach ( $order as $file_id => $position ) {
+			$file = $service->get( absint( $file_id ) );
+			if ( $file && current_user_can( 'edit_post', (int) $file->download_id ) ) {
+				$allowed[ absint( $file_id ) ] = absint( $position );
+			}
+		}
+		$service->reorder( $allowed );
 		wp_send_json_success();
 	}
 

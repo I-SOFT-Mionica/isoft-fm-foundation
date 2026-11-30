@@ -24,6 +24,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 
 import { formatDate } from '../util/format';
+import { adminUrl } from '../util/admin-url';
 
 const LOGS_ROUTE      = '/isoft-fm-foundation/v1/logs';
 const DOWNLOADS_ROUTE = '/isoft-fm-foundation/v1/downloads';
@@ -169,7 +170,7 @@ const LogSection = ( { bootstrap } ) => {
 				render: ( { item } ) => {
 					const title = item.download_title || __( '(deleted)', 'isoft-fm-foundation' );
 					if ( item.download_id && item.download_title ) {
-						const url = `${ window.location.origin }/wp-admin/post.php?post=${ item.download_id }&action=edit`;
+						const url = adminUrl( `post.php?post=${ item.download_id }&action=edit` );
 						return <a href={ url }>{ title }</a>;
 					}
 					return <em>{ title }</em>;
@@ -190,7 +191,7 @@ const LogSection = ( { bootstrap } ) => {
 						return <em>{ __( 'Guest', 'isoft-fm-foundation' ) }</em>;
 					}
 					const label = item.user_login || `#${ item.user_id }`;
-					const url   = `${ window.location.origin }/wp-admin/user-edit.php?user_id=${ item.user_id }`;
+					const url   = adminUrl( `user-edit.php?user_id=${ item.user_id }` );
 					return <a href={ url }>{ label }</a>;
 				},
 			},

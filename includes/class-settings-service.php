@@ -33,6 +33,7 @@ class ISOFT_FMF_Settings_Service {
 				'isoft_fmf_enable_counting'         => 'absint',
 				'isoft_fmf_enable_logging'          => 'absint',
 				'isoft_fmf_enable_detailed_logging' => 'absint',
+				'isoft_fmf_editors_view_logs'       => 'absint',
 				'isoft_fmf_log_retention_days'      => 'absint',
 				'isoft_fmf_enable_pdf_thumbnails'   => 'absint',
 				'isoft_fmf_pdf_thumb_width'         => 'absint',

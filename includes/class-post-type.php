@@ -3,9 +3,19 @@ defined( 'ABSPATH' ) || exit;
 
 class ISOFT_FMF_Post_Type {
 
+	/** Asks maybe_flush_rewrite_rules() to rebuild the rewrite rules on the next request. */
+	public static function queue_rewrite_flush(): void {
+		update_option( 'isoft_fmf_flush_rewrite_rules', 1 );
+	}
+
 	public function register_hooks(): void {
 		add_action( 'init', array( $this, 'register' ) );
 		add_action( 'init', array( $this, 'maybe_flush_rewrite_rules' ), 999 );
+		// Changing an address slug in Settings: rebuild the rules on the next load.
+		foreach ( array( 'isoft_fmf_archive_slug', 'isoft_fmf_category_slug', 'isoft_fmf_tag_slug' ) as $option ) {
+			add_action( "update_option_{$option}", array( __CLASS__, 'queue_rewrite_flush' ) );
+			add_action( "add_option_{$option}", array( __CLASS__, 'queue_rewrite_flush' ) );
+		}
 		add_filter( 'the_content', array( $this, 'append_download_content' ) );
 		add_filter( 'wp_insert_post_data', array( $this, 'latinize_slug' ), 10, 2 );
 		add_action( 'before_delete_post', array( $this, 'cleanup_stats_on_delete' ), 10, 2 );

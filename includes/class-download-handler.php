@@ -43,6 +43,11 @@ class ISOFT_FMF_Download_Handler {
 			wp_die( esc_html__( 'This download is not currently available.', 'isoft-fm-foundation' ), 404 );
 		}
 
+		// Filed under a pending category: not public yet.
+		if ( ISOFT_FMF_Category_Pending::hides_download( $download_id ) ) {
+			wp_die( esc_html__( 'This download is not currently available.', 'isoft-fm-foundation' ), 404 );
+		}
+
 		if ( post_password_required( $download_id ) ) {
 			wp_die( esc_html__( 'This download is password-protected. Please visit the download page and enter the password first.', 'isoft-fm-foundation' ), 403 );
 		}
@@ -75,13 +80,10 @@ class ISOFT_FMF_Download_Handler {
 		// Rate limit — per-IP throttle using short-lived transients.
 		$rate_limit = isoft_fmf_effective_rate_limit();
 		if ( $rate_limit > 0 ) {
-			$ip_hash = 'isoft_fmf_rl_' . md5( ISOFT_FMF_Client_Ip::bucket( isoft_fmf_client_ip() ) );
-			$hits    = (int) get_transient( $ip_hash );
-			if ( $hits >= $rate_limit ) {
+			if ( self::rate_limited( $rate_limit ) ) {
 				do_action( 'isoft_fmf_rate_limit_exceeded', isoft_fmf_client_ip(), $rate_limit );
 				wp_die( esc_html__( 'Download limit exceeded. Please try again later.', 'isoft-fm-foundation' ), 429 );
 			}
-			set_transient( $ip_hash, $hits + 1, HOUR_IN_SECONDS );
 		}
 
 		// Held back by an administrator or an extension: listed, not served.
@@ -216,6 +218,34 @@ class ISOFT_FMF_Download_Handler {
 	 * A HEAD request asks for the headers only: link checkers and link
 	 * previews send it. It gets no body and is never counted.
 	 */
+	/**
+	 * Counts this request against the visitor's hourly limit and says whether
+	 * the limit was already reached. The hour runs from the first counted
+	 * request (it no longer restarts on every download), and HEAD requests
+	 * are checked but not counted.
+	 */
+	public static function rate_limited( int $limit ): bool {
+		$key    = 'isoft_fmf_rl_' . md5( ISOFT_FMF_Client_Ip::bucket( isoft_fmf_client_ip() ) );
+		$now    = time();
+		$window = get_transient( $key );
+		if ( ! is_array( $window ) || (int) ( $window['start'] ?? 0 ) + HOUR_IN_SECONDS <= $now ) {
+			// A count stored by 0.19.2 and earlier is a bare number: carry it over.
+			$window = array(
+				'start' => $now,
+				'hits'  => is_numeric( $window ) ? (int) $window : 0,
+			);
+		}
+		if ( (int) $window['hits'] >= $limit ) {
+			return true;
+		}
+		if ( self::is_head() ) {
+			return false;
+		}
+		$window['hits'] = (int) $window['hits'] + 1;
+		set_transient( $key, $window, max( 1, (int) $window['start'] + HOUR_IN_SECONDS - $now ) );
+		return false;
+	}
+
 	public static function is_head(): bool {
 		return isset( $_SERVER['REQUEST_METHOD'] ) && 'HEAD' === strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
 	}
@@ -396,8 +426,7 @@ class ISOFT_FMF_Download_Handler {
 		// nginx config and we have no way to detect that yet.
 		if ( 'xaccel' === $method ) {
 			$this->send_headers( $headers );
-			$basename = basename( $file_path );
-			header( "X-Accel-Redirect: /isoft-fmf-internal/{$basename}" );
+			header( 'X-Accel-Redirect: /isoft-fmf-internal/' . self::internal_path( $file_path ) );
 			exit;
 		}
 
@@ -505,6 +534,20 @@ class ISOFT_FMF_Download_Handler {
 		foreach ( $headers as $name => $value ) {
 			header( "{$name}: {$value}" );
 		}
+	}
+
+	/**
+	 * The file's path inside the files folder, for the nginx internal location:
+	 * category folders kept (the basename alone broke every file in a
+	 * category), each segment URL-encoded.
+	 *
+	 * @param string $file_path Absolute path, already checked by resolve_path().
+	 */
+	public static function internal_path( string $file_path ): string {
+		$base     = wp_normalize_path( (string) realpath( isoft_fmf_files_dir() ) );
+		$path     = wp_normalize_path( $file_path );
+		$relative = ( '' !== $base && str_starts_with( $path, $base . '/' ) ) ? substr( $path, strlen( $base ) + 1 ) : basename( $path );
+		return implode( '/', array_map( 'rawurlencode', explode( '/', $relative ) ) );
 	}
 
 	private function resolve_path( object $file ): ?string {

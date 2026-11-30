@@ -103,6 +103,9 @@ if ( mountNode ) {
 		bootstrap = {};
 	}
 
+	// Read by util/admin-url.js.
+	window.isoftFmfAdminUrl = bootstrap?.adminUrl || window.isoftFmfAdminUrl;
+
 	const initialActive = bootstrap?.active || { top: 'licenses', sub: null };
 
 	if ( typeof createRoot === 'function' ) {

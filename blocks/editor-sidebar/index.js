@@ -58,6 +58,8 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import domReady from '@wordpress/dom-ready';
 
+import { adminUrl } from '../admin-shell/util/admin-url';
+
 const POST_TYPE       = 'isoft_fmf_file';
 const TAXONOMY        = 'isoft_fmf_category';
 const PANEL_NAME      = `taxonomy-panel-${ TAXONOMY }`;
@@ -103,7 +105,7 @@ const CategoryPanel = () => {
 		removeEditorPanel( PANEL_NAME );
 	}, [ removeEditorPanel ] );
 
-	const terms = useSelect(
+	const allTerms = useSelect(
 		( s ) =>
 			s( coreStore ).getEntityRecords( 'taxonomy', TAXONOMY, {
 				per_page: -1,
@@ -113,6 +115,12 @@ const CategoryPanel = () => {
 			} ),
 		[]
 	);
+	// A user limited to some categories is offered only those (null: no limit).
+	// The server rejects any other category on save either way.
+	const allowed = window.isoftFmfAllowedCategories;
+	const terms   = Array.isArray( allowed ) && Array.isArray( allTerms )
+		? allTerms.filter( ( t ) => allowed.includes( t.id ) )
+		: allTerms;
 
 	const assignedIds = useSelect(
 		( s ) =>
@@ -706,8 +714,9 @@ const StatsPanel = () => {
 		fetchFiles();
 	}, [ fetchFiles ] );
 
-	const logUrl = postId
-		? `${ window.location.origin }/wp-admin/edit.php?post_type=isoft_fmf_file&page=isoft-fmf-log&download_id=${ postId }`
+	// Only for those who may read the log (administrators, or editors when the site allows).
+	const logUrl = postId && window.isoftFmfCanViewLog
+		? adminUrl( `edit.php?post_type=isoft_fmf_file&page=isoft-fmf-log&download_id=${ postId }` )
 		: '';
 
 	return (

@@ -125,15 +125,18 @@ class ISOFT_FMF_Maintenance_Service {
 		foreach ( $rows as $row ) {
 			fputcsv(
 				$out,
-				array(
-					$row->download_id ?? '',
-					$row->file_id ?? '',
-					$row->license_id_at_download ?? '',
-					$row->downloaded_at ?? '',
-					$row->ip_address ?? '',
-					$row->user_id ?? '',
-					$row->user_login ?? '',
-					$row->user_agent ?? '',
+				array_map(
+					'isoft_fmf_csv_cell',
+					array(
+						$row->download_id ?? '',
+						$row->file_id ?? '',
+						$row->license_id_at_download ?? '',
+						$row->downloaded_at ?? '',
+						$row->ip_address ?? '',
+						$row->user_id ?? '',
+						$row->user_login ?? '',
+						$row->user_agent ?? '',
+					)
 				),
 				',',
 				'"',

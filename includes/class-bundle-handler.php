@@ -84,6 +84,11 @@ class ISOFT_FMF_Bundle_Handler {
 			wp_die( esc_html__( 'This download is not currently available.', 'isoft-fm-foundation' ), 404 );
 		}
 
+		// Filed under a pending category: not public yet.
+		if ( ISOFT_FMF_Category_Pending::hides_download( $download_id ) ) {
+			wp_die( esc_html__( 'This download is not currently available.', 'isoft-fm-foundation' ), 404 );
+		}
+
 		if ( post_password_required( $download_id ) ) {
 			wp_die( esc_html__( 'This download is password-protected. Please visit the download page and enter the password first.', 'isoft-fm-foundation' ), 403 );
 		}
@@ -114,13 +119,10 @@ class ISOFT_FMF_Bundle_Handler {
 		// One bundle = one rate-limit hit, regardless of how many files it contains.
 		$rate_limit = isoft_fmf_effective_rate_limit();
 		if ( $rate_limit > 0 ) {
-			$ip_hash = 'isoft_fmf_rl_' . md5( ISOFT_FMF_Client_Ip::bucket( isoft_fmf_client_ip() ) );
-			$hits    = (int) get_transient( $ip_hash );
-			if ( $hits >= $rate_limit ) {
+			if ( ISOFT_FMF_Download_Handler::rate_limited( $rate_limit ) ) {
 				do_action( 'isoft_fmf_rate_limit_exceeded', isoft_fmf_client_ip(), $rate_limit );
 				wp_die( esc_html__( 'Download limit exceeded. Please try again later.', 'isoft-fm-foundation' ), 429 );
 			}
-			set_transient( $ip_hash, $hits + 1, HOUR_IN_SECONDS );
 		}
 
 		$files       = ( new ISOFT_FMF_File_Manager() )->get_files( $download_id );

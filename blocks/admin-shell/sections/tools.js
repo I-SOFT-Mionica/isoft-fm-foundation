@@ -28,11 +28,15 @@ const SUBS = [
 ];
 
 const ToolsSection = ( { bootstrap, activeSub, onSelectSub, brokenCount } ) => {
-	const initialSub = SUBS.some( ( s ) => s.id === activeSub ) ? activeSub : 'stats';
+	// The log is administrators-only unless the site lets editors see it.
+	const canViewLog = false !== bootstrap?.canViewLog;
+	const subs       = canViewLog ? SUBS : SUBS.filter( ( s ) => 'log' !== s.id );
+	const initialSub = subs.some( ( s ) => s.id === activeSub ) ? activeSub : 'stats';
 	const [ localSub, setLocalSub ] = useState( initialSub );
 	// The prop wins if the router pushed a change (URL nav, popstate);
 	// the local state only exists to make the tab strip feel immediate.
-	const effectiveSub = activeSub || localSub;
+	const wanted       = activeSub || localSub;
+	const effectiveSub = subs.some( ( s ) => s.id === wanted ) ? wanted : 'stats';
 
 	const handleSelect = ( sub ) => {
 		setLocalSub( sub );
@@ -53,7 +57,7 @@ const ToolsSection = ( { bootstrap, activeSub, onSelectSub, brokenCount } ) => {
 	return (
 		<div className="isoft-fmf-tools">
 			<nav className="nav-tab-wrapper isoft-fmf-tools-nav" style={ { marginTop: 0 } }>
-				{ SUBS.map( ( sub ) => {
+				{ subs.map( ( sub ) => {
 					const isActive = sub.id === effectiveSub;
 					const badge    = sub.id === 'broken-links' && brokenCount > 0 && (
 						<span className="awaiting-mod isoft-fmf-broken-badge">
@@ -85,9 +89,11 @@ const ToolsSection = ( { bootstrap, activeSub, onSelectSub, brokenCount } ) => {
 				<div hidden={ effectiveSub !== 'stats' }>
 					<StatsSection bootstrap={ perSubBootstrap.stats } />
 				</div>
-				<div hidden={ effectiveSub !== 'log' }>
-					<LogSection bootstrap={ perSubBootstrap.log } />
-				</div>
+				{ canViewLog && (
+					<div hidden={ effectiveSub !== 'log' }>
+						<LogSection bootstrap={ perSubBootstrap.log } />
+					</div>
+				) }
 				<div hidden={ effectiveSub !== 'broken-links' }>
 					<BrokenLinksSection bootstrap={ perSubBootstrap[ 'broken-links' ] } />
 				</div>

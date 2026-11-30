@@ -210,18 +210,21 @@ class ISOFT_FMF_Export {
 		foreach ( $rows as $row ) {
 			fputcsv(
 				$out,
-				array(
-					$row->id,
-					$row->download_id,
-					$row->download_title ?? '',
-					$row->file_id,
-					$row->file_name ?? '',
-					$row->user_id ?? '',
-					$row->user_login ?? '',
-					$row->ip_address ?? '',
-					$row->user_agent ?? '',
-					$row->referer ?? '',
-					$row->downloaded_at,
+				array_map(
+					'isoft_fmf_csv_cell',
+					array(
+						$row->id,
+						$row->download_id,
+						$row->download_title ?? '',
+						$row->file_id,
+						$row->file_name ?? '',
+						$row->user_id ?? '',
+						$row->user_login ?? '',
+						$row->ip_address ?? '',
+						$row->user_agent ?? '',
+						$row->referer ?? '',
+						$row->downloaded_at,
+					)
 				),
 				',',
 				'"',

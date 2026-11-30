@@ -1167,6 +1167,21 @@ function isoft_fmf_attention_url( string $source = '' ): string {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * A CSV cell that spreadsheet software will not run as a formula: text
+ * starting with = + - @ or a tab / carriage return gets a leading apostrophe.
+ * Visitor-supplied values (user agent, referer) reach the download log.
+ *
+ * @param mixed $value Cell value.
+ * @return mixed
+ */
+function isoft_fmf_csv_cell( $value ) {
+	if ( is_string( $value ) && '' !== $value && false !== strpos( "=+-@\t\r", $value[0] ) ) {
+		return "'" . $value;
+	}
+	return $value;
+}
+
 // Serbian transliteration
 // ─────────────────────────────────────────────────────────────────────────────
 
