@@ -9,6 +9,8 @@ Fixes from a re-inspection of 0.19.3.
 ### Changed
 
 - `ISOFT_FMF_Category_Acl` now limits the categories themselves, not only downloads, for users without `manage_options`: `edit_term` / `delete_term` on `isoft_fmf_category` require `can_write_category()` (`map_term_meta_cap()`); `pre_insert_term` rejects a new category outside the user's tree, including the top level (`isoft_fmf_category_forbidden`); `wp_update_term_parent` keeps the old parent when the new one is outside. Requests without a user (cron, WP-CLI) are not affected.
+- Saving a shortcode category icon (`[...]`, rendered with `do_shortcode()`) needs `unfiltered_html`; without it the current icon is kept. `isoft_fmf_manage_categories` can be granted to roles that cannot write posts, and multisite editors lack `unfiltered_html`. New `ISOFT_FMF_Taxonomy::is_shortcode_icon()`.
+- The four `isoft_fmf_category` term meta keys declare `auth_callback => __return_false` (read-only over REST). No behaviour change: core already treats protected keys without a callback that way; the category form saves them.
 
 ### Fixed
 

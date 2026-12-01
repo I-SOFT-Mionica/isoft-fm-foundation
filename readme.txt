@@ -330,6 +330,7 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 = 0.19.4 =
 
 * **Changed:** editors limited to some categories can only edit, delete, create and move categories within their own.
+* **Changed:** only users allowed to post unfiltered HTML can set a shortcode as a category icon.
 * **Fixed:** agreement text lost its formatting in download tables and compact embeds.
 * **Fixed:** single-download embeds, buttons and the Download Button block showed downloads from categories awaiting approval.
 * **Fixed:** a name clash while moving a download with several files could leave its files split between two folders.
