@@ -238,7 +238,7 @@ class ISOFT_FMF_Shortcodes {
 		ob_start();
 
 		if ( filter_var( $atts['show_search'], FILTER_VALIDATE_BOOLEAN ) ) {
-			echo wp_kses( $this->search_shortcode( array( 'category' => $atts['category'] ) ), self::allowed_html() );
+			echo wp_kses( $this->search_shortcode( array( 'category' => $atts['category'] ) ), isoft_fmf_allowed_html() );
 		}
 
 		if ( ! $query->have_posts() ) {
@@ -380,6 +380,10 @@ class ISOFT_FMF_Shortcodes {
 		if ( ! $post || 'isoft_fmf_file' !== $post->post_type || 'publish' !== $post->post_status ) {
 			return '';
 		}
+		// A download in a category awaiting approval is not on the site yet.
+		if ( ISOFT_FMF_Category_Pending::hides_download( $post_id ) ) {
+			return '';
+		}
 
 		$access = new ISOFT_FMF_Access_Control();
 		if ( ! $access->can_access_download( $post_id ) ) {
@@ -416,7 +420,7 @@ class ISOFT_FMF_Shortcodes {
 			}
 			$first_file = $files[0] ?? null;
 			if ( $first_file && $access->can_access_download( $post_id ) ) {
-				echo ' ' . wp_kses( $this->render_download_button( $first_file, $post_id ), self::allowed_html() );
+				echo ' ' . wp_kses( $this->render_download_button( $first_file, $post_id ), isoft_fmf_allowed_html() );
 			}
 			echo '</div>';
 		} else {
@@ -448,7 +452,7 @@ class ISOFT_FMF_Shortcodes {
 		}
 
 		$file = ( new ISOFT_FMF_File_Manager() )->get_file( $file_id );
-		if ( ! $file ) {
+		if ( ! $file || ISOFT_FMF_Category_Pending::hides_download( (int) $file->download_id ) ) {
 			return '';
 		}
 
@@ -842,7 +846,7 @@ class ISOFT_FMF_Shortcodes {
 			echo '<td>';
 			$first = $files[0] ?? null;
 			if ( $first && $access->can_access_download( $post_id ) ) {
-				echo wp_kses( $this->render_download_button( $first, $post_id ), self::allowed_html() );
+				echo wp_kses( $this->render_download_button( $first, $post_id ), isoft_fmf_allowed_html() );
 			} elseif ( ! is_user_logged_in() ) {
 				echo '<a href="' . esc_url( wp_login_url( get_permalink() ) ) . '" class="wp-element-button isoft-fmf-download-btn">' . esc_html__( 'Login', 'isoft-fm-foundation' ) . '</a>';
 			} else {
@@ -852,53 +856,5 @@ class ISOFT_FMF_Shortcodes {
 		}
 
 		echo '</tbody></table>';
-	}
-
-	/**
-	 * KSES allowlist for the HTML fragments that our shortcode methods
-	 * build internally with escaping (search form + download button). Kept
-	 * intentionally narrow.
-	 */
-	private static function allowed_html(): array {
-		return array(
-			// id + hidden: the agreement text the modal shows (render_download_button()).
-			'div'    => array(
-				'class'  => true,
-				'id'     => true,
-				'hidden' => true,
-			),
-			'span'   => array( 'class' => true ),
-			'p'      => array( 'class' => true ),
-			'form'   => array(
-				'class'  => true,
-				'method' => true,
-				'action' => true,
-			),
-			'label'  => array(
-				'class' => true,
-				'for'   => true,
-			),
-			'input'  => array(
-				'type'        => true,
-				'name'        => true,
-				'value'       => true,
-				'id'          => true,
-				'class'       => true,
-				'placeholder' => true,
-			),
-			'button' => array(
-				'type'  => true,
-				'class' => true,
-			),
-			'a'      => array(
-				'href'                  => true,
-				'class'                 => true,
-				'rel'                   => true,
-				'target'                => true,
-				'data-agree-content'    => true,
-				'data-agree-title'      => true,
-				'data-license-required' => true,
-			),
-		);
 	}
 }

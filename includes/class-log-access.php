@@ -58,9 +58,14 @@ class ISOFT_FMF_Log_Access {
 		if ( $download_id > 0 ) {
 			$conditions[] = $wpdb->prepare( 'l.download_id = %d', $download_id );
 		}
+		// With detailed logging off, IP addresses and browsers recorded earlier
+		// stay with administrators: other viewers neither see nor search them.
+		$details = current_user_can( 'isoft_fmf_manage_settings' ) || get_option( 'isoft_fmf_enable_detailed_logging' );
 		if ( '' !== $search ) {
 			$like         = '%' . $wpdb->esc_like( $search ) . '%';
-			$conditions[] = $wpdb->prepare( '( p.post_title LIKE %s OR f.file_name LIKE %s OR l.ip_address LIKE %s )', $like, $like, $like );
+			$conditions[] = $details
+				? $wpdb->prepare( '( p.post_title LIKE %s OR f.file_name LIKE %s OR l.ip_address LIKE %s )', $like, $like, $like )
+				: $wpdb->prepare( '( p.post_title LIKE %s OR f.file_name LIKE %s )', $like, $like );
 		}
 		$scope = self::scope();
 		if ( null !== $scope ) {
@@ -70,6 +75,7 @@ class ISOFT_FMF_Log_Access {
 				. " WHERE tt.taxonomy = 'isoft_fmf_category' AND tt.term_id IN ( {$ids} ) )";
 		}
 		$where = $conditions ? 'WHERE ' . implode( ' AND ', $conditions ) : '';
+		$pii   = $details ? 'l.ip_address AS user_ip, l.user_agent' : 'NULL AS user_ip, NULL AS user_agent';
 		$from  = "FROM {$wpdb->prefix}isoft_fmf_download_log l"
 			. " LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id"
 			. " LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id";
@@ -79,8 +85,8 @@ class ISOFT_FMF_Log_Access {
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT l.id, l.download_id, p.post_title AS download_title,
-				        l.file_id, f.file_name, l.user_id, l.user_login, l.ip_address AS user_ip,
-				        l.user_agent, l.downloaded_at
+				        l.file_id, f.file_name, l.user_id, l.user_login, {$pii},
+				        l.downloaded_at
 				   {$from} {$where}
 				  ORDER BY l.downloaded_at DESC
 				  LIMIT %d OFFSET %d",

@@ -237,7 +237,8 @@ class ISOFT_FMF_Category_Folders {
 				    SET file_path = CONCAT( %s, SUBSTRING( file_path, %d ) )
 				  WHERE file_path LIKE %s",
 				$new_prefix,
-				strlen( $old_prefix ) + 1,
+				// SUBSTRING() counts characters, not bytes.
+				mb_strlen( $old_prefix, 'UTF-8' ) + 1,
 				$wpdb->esc_like( $old_prefix ) . '%'
 			)
 		);
@@ -589,6 +590,9 @@ JS
 		$new_folder = isoft_fmf_category_fs_path( $new_category_id );
 		$base       = isoft_fmf_files_dir();
 
+		// Check every file before moving any, so a name clash on the second
+		// file cannot leave the first one already moved.
+		$moves = array();
 		foreach ( $files as $file ) {
 			if ( empty( $file->file_path ) ) {
 				continue;
@@ -597,12 +601,12 @@ JS
 			$old_abs = "{$base}/{$file->file_path}";
 			$new_abs = "{$new_folder}/{$file->file_name}";
 
-			if ( ! file_exists( $old_abs ) ) {
-				continue; // Already missing — skip, don't block
+			if ( ! file_exists( $old_abs ) || $old_abs === $new_abs ) {
+				continue; // Missing (skip, don't block) or already in place.
 			}
 
 			// Guard against overwriting an existing file in the target folder.
-			if ( file_exists( $new_abs ) && $old_abs !== $new_abs ) {
+			if ( file_exists( $new_abs ) ) {
 				return new WP_Error(
 					'isoft_fmf_collision',
 					sprintf(
@@ -612,8 +616,26 @@ JS
 					)
 				);
 			}
+			$moves[] = array( $file, $old_abs, $new_abs );
+		}
 
+		$done = array();
+		foreach ( $moves as list( $file, $old_abs, $new_abs ) ) {
 			if ( ! self::wp_fs()->move( $old_abs, $new_abs, false ) ) {
+				// Put back what already moved, so the files stay together.
+				foreach ( array_reverse( $done ) as list( $moved, $from, $to ) ) {
+					if ( self::wp_fs()->move( $to, $from, false ) ) {
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Restoring the row written above; cache busted below.
+						$wpdb->update(
+							"{$wpdb->prefix}isoft_fmf_files",
+							array( 'file_path' => $moved->file_path ),
+							array( 'id' => (int) $moved->id ),
+							array( '%s' ),
+							array( '%d' )
+						);
+					}
+				}
+				ISOFT_FMF_File_Manager::bust_cache_for( $download_id );
 				return new WP_Error(
 					'isoft_fmf_rename_failed',
 					sprintf(
@@ -634,6 +656,7 @@ JS
 				array( '%s' ),
 				array( '%d' )
 			);
+			$done[] = array( $file, $old_abs, $new_abs );
 		}
 
 		ISOFT_FMF_File_Manager::bust_cache_for( $download_id );

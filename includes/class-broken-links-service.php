@@ -315,6 +315,9 @@ class ISOFT_FMF_Broken_Links_Service {
 			)
 		) ?: array();
 
+		// Check every sibling before moving any, so a name clash on a later
+		// file cannot leave earlier ones already moved.
+		$moves = array();
 		foreach ( $siblings as $sib ) {
 			$old_abs = isoft_fmf_files_dir() . '/' . $sib->file_path;
 			if ( ! is_readable( $old_abs ) ) {
@@ -332,6 +335,10 @@ class ISOFT_FMF_Broken_Links_Service {
 					array( 'status' => 409 )
 				);
 			}
+			$moves[] = array( $sib, $old_abs, $new_abs );
+		}
+
+		foreach ( $moves as list( $sib, $old_abs, $new_abs ) ) {
 			if ( ! self::wp_fs()->move( $old_abs, $new_abs, false ) ) {
 				return new WP_Error(
 					'isoft_fmf_move_failed',
