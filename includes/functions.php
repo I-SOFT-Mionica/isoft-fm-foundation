@@ -119,7 +119,7 @@ function isoft_fmf_render_category_icon( int $term_id ): void {
 		return;
 	}
 
-	if ( str_starts_with( $icon, '[' ) && str_ends_with( $icon, ']' ) ) {
+	if ( ISOFT_FMF_Taxonomy::is_shortcode_icon( $icon ) ) {
 		// Third-party shortcode (Iconify, Better Font Awesome, etc.).
 		// Output trusted to the shortcode plugin's own sanitisation.
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- do_shortcode is the explicit hand-off to the icon plugin's escaping.

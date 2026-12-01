@@ -3,8 +3,8 @@
  * 0.19.4: fixes from the 0.19.3 re-inspection. Agreement formatting in
  * lists and compact embeds, pending categories in the single-download
  * shortcodes, category limits on the categories themselves, IP addresses
- * in the log for non-administrators, and multi-file moves that check
- * every file before moving any.
+ * in the log for non-administrators, multi-file moves that check every
+ * file before moving any, and who may save a shortcode category icon.
  */
 
 class ReinspectionFixesTest extends WP_UnitTestCase {
@@ -191,5 +191,45 @@ class ReinspectionFixesTest extends WP_UnitTestCase {
 			isoft_fmf_category_folder_path( $this->mine ) . '/a.txt',
 			$wpdb->get_var( $wpdb->prepare( "SELECT file_path FROM {$wpdb->prefix}isoft_fmf_files WHERE id = %d", $ids['a.txt'] ) )
 		);
+	}
+
+	// Category icons and term meta -----------------------------------------
+
+	public function test_category_meta_is_read_only_over_rest(): void {
+		global $wp_rest_server;
+		$wp_rest_server = new WP_REST_Server();
+		do_action( 'rest_api_init' );
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/isoft_fmf_category/' . $this->theirs );
+		$request->set_body_params( array( 'meta' => array( '_isoft_fmf_cat_access_role' => 'public' ) ) );
+		$response = rest_do_request( $request );
+		$wp_rest_server = null;
+
+		$this->assertGreaterThanOrEqual( 400, $response->get_status() );
+		$this->assertSame( '', (string) get_term_meta( $this->theirs, '_isoft_fmf_cat_access_role', true ) );
+	}
+
+	public function test_shortcode_icon_needs_unfiltered_html(): void {
+		$deny = static fn( $caps, $cap ) => 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST['_wpnonce'] = wp_create_nonce( 'update-tag_' . $this->mine );
+		$taxonomy          = new ISOFT_FMF_Taxonomy();
+
+		add_filter( 'map_meta_cap', $deny, 10, 2 );
+		$_POST['isoft_fmf_cat_icon'] = '[gallery]';
+		$taxonomy->save_term_fields( $this->mine );
+		$this->assertSame( '', (string) get_term_meta( $this->mine, '_isoft_fmf_cat_icon', true ) );
+
+		// A plain icon is still saved without that right.
+		$_POST['isoft_fmf_cat_icon'] = 'dashicons-media-document';
+		$taxonomy->save_term_fields( $this->mine );
+		$this->assertSame( 'dashicons-media-document', get_term_meta( $this->mine, '_isoft_fmf_cat_icon', true ) );
+		remove_filter( 'map_meta_cap', $deny, 10 );
+
+		$_POST['isoft_fmf_cat_icon'] = '[gallery]';
+		$taxonomy->save_term_fields( $this->mine );
+		$this->assertSame( '[gallery]', get_term_meta( $this->mine, '_isoft_fmf_cat_icon', true ) );
+		unset( $_POST['_wpnonce'], $_POST['isoft_fmf_cat_icon'] );
 	}
 }
