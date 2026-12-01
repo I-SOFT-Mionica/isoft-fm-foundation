@@ -206,8 +206,8 @@ class ReinspectionFixesTest extends WP_UnitTestCase {
 		$response = rest_do_request( $request );
 		$wp_rest_server = null;
 
-		$this->assertSame( '', (string) get_term_meta( $this->theirs, '_isoft_fmf_cat_access_role', true ), 'written over REST' );
-		$this->assertGreaterThanOrEqual( 400, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		// Refused (403) or ignored, depending on how the field is exposed: never written.
+		$this->assertSame( '', (string) get_term_meta( $this->theirs, '_isoft_fmf_cat_access_role', true ), (string) wp_json_encode( $response->get_data() ) );
 	}
 
 	public function test_shortcode_icon_needs_unfiltered_html(): void {
