@@ -2,6 +2,26 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (0.19.4)
+
+Fixes from a re-inspection of 0.19.3.
+
+### Changed
+
+- `ISOFT_FMF_Category_Acl` now limits the categories themselves, not only downloads, for users without `manage_options`: `edit_term` / `delete_term` on `isoft_fmf_category` require `can_write_category()` (`map_term_meta_cap()`); `pre_insert_term` rejects a new category outside the user's tree, including the top level (`isoft_fmf_category_forbidden`); `wp_update_term_parent` keeps the old parent when the new one is outside. Requests without a user (cron, WP-CLI) are not affected.
+
+### Fixed
+
+- `ISOFT_FMF_Shortcodes::allowed_html()` (private, narrow) stripped agreement formatting in the table layout and `[isoft_fmf_download style="compact"]`. Removed; those paths use `isoft_fmf_allowed_html()` like the card.
+- `[isoft_fmf_download]`, `[isoft_fmf_button]` and the Download Button block did not check `ISOFT_FMF_Category_Pending::hides_download()`.
+- `ISOFT_FMF_Category_Folders::move_download_files()` and the Broken Links reassign moved files one by one, so a name clash on a later file left earlier ones moved. Both check every file first; a failed move puts back the files already moved.
+- Category rename path rewrite: `SUBSTRING()` counts characters, so the offset uses `mb_strlen()`.
+- `admin/views/log-viewer.php` checked `isoft_fmf_view_logs` instead of `ISOFT_FMF_Log_Access::can_view()` (not reachable: `render_log()` checked first).
+
+### Improved
+
+- `ISOFT_FMF_Log_Access::page()`: with detailed logging off, users without `isoft_fmf_manage_settings` get `NULL` IP address and user agent, and the search does not match IP addresses.
+
 ## [0.19.3] — 2026-11-30
 
 Fixes from a pre-1.0 code review.
