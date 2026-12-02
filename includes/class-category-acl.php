@@ -40,6 +40,10 @@ class ISOFT_FMF_Category_ACL {
 	public function register_hooks(): void {
 		// Capability enforcement on CPT edit/delete/create.
 		add_filter( 'map_meta_cap', array( $this, 'map_meta_cap' ), 10, 4 );
+		// The same limits on the categories themselves: edit, delete, create, move.
+		add_filter( 'map_meta_cap', array( $this, 'map_term_meta_cap' ), 10, 4 );
+		add_filter( 'pre_insert_term', array( $this, 'enforce_parent_on_create' ), 10, 3 );
+		add_filter( 'wp_update_term_parent', array( $this, 'enforce_parent_on_update' ), 10, 3 );
 
 		// Reject category-change saves when the target is outside the user's reach.
 		add_action( 'save_post_isoft_fmf_file', array( $this, 'enforce_category_on_save' ), 1, 3 );
@@ -237,6 +241,78 @@ class ISOFT_FMF_Category_ACL {
 		}
 
 		return $caps;
+	}
+
+	/**
+	 * A user limited to some categories may edit or delete only those
+	 * categories (and their subcategories), not every category on the site.
+	 *
+	 * @param array  $caps    Required primitive caps.
+	 * @param string $cap     Meta cap being checked.
+	 * @param int    $user_id User.
+	 * @param array  $args    [0] = term id.
+	 * @return array
+	 */
+	public function map_term_meta_cap( array $caps, string $cap, int $user_id, array $args ): array {
+		if ( ! in_array( $cap, array( 'edit_term', 'delete_term' ), true ) || empty( $args[0] ) ) {
+			return $caps;
+		}
+		$term = get_term( (int) $args[0] );
+		if ( ! $term instanceof WP_Term || 'isoft_fmf_category' !== $term->taxonomy ) {
+			return $caps;
+		}
+		if ( ! self::can_write_category( $user_id, (int) $term->term_id ) ) {
+			$caps[] = 'do_not_allow';
+		}
+		return $caps;
+	}
+
+	/**
+	 * A limited user creates categories only inside their own: no top-level
+	 * categories, no subcategories of someone else's. Background jobs
+	 * (no user) are not affected.
+	 *
+	 * @param string|WP_Error $term     Term name or an earlier error.
+	 * @param string          $taxonomy Taxonomy.
+	 * @param array|string    $args     Insert args (parent).
+	 * @return string|WP_Error
+	 */
+	public function enforce_parent_on_create( $term, $taxonomy, $args = array() ) {
+		$user_id = get_current_user_id();
+		if ( is_wp_error( $term ) || 'isoft_fmf_category' !== $taxonomy || ! $user_id ) {
+			return $term;
+		}
+		$parent = is_array( $args ) ? (int) ( $args['parent'] ?? 0 ) : 0;
+		if ( ! self::can_write_category( $user_id, $parent ) ) {
+			return new WP_Error(
+				'isoft_fmf_category_forbidden',
+				__( 'You can only create categories inside the categories assigned to you.', 'isoft-fm-foundation' ),
+				array( 'status' => 403 )
+			);
+		}
+		return $term;
+	}
+
+	/**
+	 * A limited user cannot move one of their categories out of their own
+	 * tree (to the top level or under someone else's): the parent stays.
+	 *
+	 * @param int    $parent   New parent id.
+	 * @param int    $term_id  Term being updated.
+	 * @param string $taxonomy Taxonomy.
+	 * @return int
+	 */
+	public function enforce_parent_on_update( $parent, $term_id, $taxonomy ) {
+		$user_id = get_current_user_id();
+		if ( 'isoft_fmf_category' !== $taxonomy || ! $user_id ) {
+			return $parent;
+		}
+		$current = get_term( (int) $term_id, 'isoft_fmf_category' );
+		$old     = $current instanceof WP_Term ? (int) $current->parent : 0;
+		if ( (int) $parent !== $old && ! self::can_write_category( $user_id, (int) $parent ) ) {
+			return $old;
+		}
+		return $parent;
 	}
 
 	// -------------------------------------------------------------------------

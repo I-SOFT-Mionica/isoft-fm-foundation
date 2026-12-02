@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.19.3
+Stable tag: 0.19.4
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,14 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 0.19.4 =
+
+**Departments stay in their lane.** Editors limited to some categories can now only rename, edit or delete those categories, add new ones inside them, and cannot move them elsewhere. Before, the categories screen let them change any category on the site.
+
+**Agreements look right everywhere.** Agreement text keeps its bold, lists and headings in download tables and compact embeds, just like on the download card. Single-download embeds and buttons now also stay hidden while their category waits for approval.
+
+**Safer moves and more private logs.** Moving a download with several files to another category checks every file first, so a name clash no longer leaves the files split between two folders. With detailed logging turned off, editors no longer see visitors' IP addresses recorded earlier.
+
 = What's new in 0.19.3 =
 
 **Your download log stays private.** The download log shows who downloaded what, and with detailed logging also visitors' IP addresses, so it is now for administrators only. If your editors need it, turn on "Editors can view the download log" under Settings; each editor then sees the entries for the categories assigned to them. Statistics stay open to editors as before.
@@ -25,12 +33,6 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 **Find any category in seconds.** Wherever you pick a category, in a download's settings or in the Download List, Download Button and Category Grid blocks, categories now appear in their real tree order with the full path, and you can type any part of a name to find it. On sites with hundreds of categories this replaces a long list where subcategories were scattered away from their parents.
 
 **A round of fixes from a code review.** Download buttons with an agreement work in download lists again, changing the address of downloads or categories in Settings takes effect at once, files in subfolders download correctly with the nginx serving option, admin links work when WordPress lives in a subfolder, and the download limit counts each hour fairly. On a server with too old a PHP, the plugin now explains why instead of stopping the site.
-
-= What's new in 0.19.2 =
-
-**Find any download in seconds.** The Downloads list in the admin can now be filtered by category (subcategories included), by file format such as PDF or DOCX, and by kind: uploaded files, external links or remote files. Click the Downloads column to see the most and least downloaded items, and each download's category is now shown once instead of twice.
-
-**Ready for WordPress 7.2.** Tested with the new WordPress release. And if adding an external link fails because the connection dropped, the message now says so plainly.
 
 = Key features =
 
@@ -97,7 +99,7 @@ Foundation stores files outside the Media Library in a predictable per-category 
 
 = Can I assign a download to multiple categories? =
 
-No — each download lives in exactly one category. Categories are physical folders on your server, and a file can only sit in one folder at a time (just like on your computer). If you need a document to appear under several groupings, use tags instead — those are intentionally many-to-many and don't affect storage. **Heads up on 0.11.0:** WordPress's standard category picker still shows checkboxes that let you pick multiple, but only the first one is actually honored. A patch coming right after this release replaces that picker with a proper single-select dropdown so the UI matches the underlying rule.
+No — each download lives in exactly one category. Categories are physical folders on your server, and a file can only sit in one folder at a time (just like on your computer). If you need a document to appear under several groupings, use tags instead — those are intentionally many-to-many and don't affect storage.
 
 = Can I migrate from jDownloads? =
 
@@ -325,6 +327,15 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 0.19.4 =
+
+* **Changed:** editors limited to some categories can only edit, delete, create and move categories within their own.
+* **Changed:** only users allowed to post unfiltered HTML can set a shortcode as a category icon.
+* **Fixed:** agreement text lost its formatting in download tables and compact embeds.
+* **Fixed:** single-download embeds, buttons and the Download Button block showed downloads from categories awaiting approval.
+* **Fixed:** a name clash while moving a download with several files could leave its files split between two folders.
+* **Improved:** with detailed logging off, editors do not see IP addresses recorded earlier.
+
 = 0.19.3 =
 
 * **Changed:** the download log is for administrators only unless "Editors can view the download log" is on; editors then see their own categories.
@@ -534,6 +545,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.19.4 =
+Editors limited to some categories can now only manage categories within their own. No database changes.
 
 = 0.19.3 =
 Privacy and access fixes. The download log becomes administrators-only: if your editors use it, turn on "Editors can view the download log" in Settings after updating. No database changes.

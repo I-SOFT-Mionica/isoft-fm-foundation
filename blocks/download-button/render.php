@@ -22,6 +22,11 @@ if ( ! $post || $post->post_type !== 'isoft_fmf_file' || $post->post_status !== 
 	return;
 }
 
+// A download in a category awaiting approval is not on the site yet.
+if ( ISOFT_FMF_Category_Pending::hides_download( $download_id ) ) {
+	return;
+}
+
 $settings = isoft_fmf_get_settings();
 
 ISOFT_FMF_Shortcodes::enqueue_public_assets();

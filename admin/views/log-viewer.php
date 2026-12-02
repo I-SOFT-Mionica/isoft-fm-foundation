@@ -5,7 +5,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-if ( ! current_user_can( 'isoft_fmf_view_logs' ) ) {
+if ( ! ISOFT_FMF_Log_Access::can_view() ) {
 	wp_die( esc_html__( 'You do not have permission to view the download log.', 'isoft-fm-foundation' ), 403 );
 }
 

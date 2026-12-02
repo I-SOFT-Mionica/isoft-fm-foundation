@@ -132,6 +132,9 @@ class ISOFT_FMF_Taxonomy {
 				'single'            => true,
 				'sanitize_callback' => 'sanitize_text_field',
 				'show_in_rest'      => true,
+				// Read-only over REST. Core already refuses writes to `_` keys
+				// without a callback; this says so. The category form saves them.
+				'auth_callback'     => '__return_false',
 			)
 		);
 		register_term_meta(
@@ -142,6 +145,9 @@ class ISOFT_FMF_Taxonomy {
 				'single'            => true,
 				'sanitize_callback' => array( self::class, 'sanitize_cat_access_role' ),
 				'show_in_rest'      => true,
+				// Read-only over REST. Core already refuses writes to `_` keys
+				// without a callback; this says so. The category form saves them.
+				'auth_callback'     => '__return_false',
 			)
 		);
 		register_term_meta(
@@ -152,6 +158,9 @@ class ISOFT_FMF_Taxonomy {
 				'single'            => true,
 				'sanitize_callback' => 'absint',
 				'show_in_rest'      => true,
+				// Read-only over REST. Core already refuses writes to `_` keys
+				// without a callback; this says so. The category form saves them.
+				'auth_callback'     => '__return_false',
 			)
 		);
 		register_term_meta(
@@ -162,8 +171,16 @@ class ISOFT_FMF_Taxonomy {
 				'single'            => true,
 				'sanitize_callback' => 'absint',
 				'show_in_rest'      => true,
+				// Read-only over REST. Core already refuses writes to `_` keys
+				// without a callback; this says so. The category form saves them.
+				'auth_callback'     => '__return_false',
 			)
 		);
+	}
+
+	/** True for an icon value that is rendered with do_shortcode(). */
+	public static function is_shortcode_icon( string $icon ): bool {
+		return str_starts_with( $icon, '[' ) && str_ends_with( $icon, ']' );
 	}
 
 	public function add_term_fields(): void {
@@ -237,7 +254,13 @@ class ISOFT_FMF_Taxonomy {
 		}
 
 		if ( isset( $_POST['isoft_fmf_cat_icon'] ) ) {
-			update_term_meta( $term_id, '_isoft_fmf_cat_icon', sanitize_text_field( wp_unslash( $_POST['isoft_fmf_cat_icon'] ) ) );
+			$icon = sanitize_text_field( wp_unslash( $_POST['isoft_fmf_cat_icon'] ) );
+			// A shortcode icon runs on every page that shows the category, so it
+			// takes the same trust as raw HTML (a role given category rights
+			// may not be allowed to write posts). Others keep the current icon.
+			if ( ! self::is_shortcode_icon( $icon ) || current_user_can( 'unfiltered_html' ) ) {
+				update_term_meta( $term_id, '_isoft_fmf_cat_icon', $icon );
+			}
 		}
 		if ( isset( $_POST['isoft_fmf_cat_access_role'] ) ) {
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- self::sanitize_cat_access_role() rejects any value not in the role allow-list before it reaches term meta.

@@ -205,7 +205,7 @@ class AuditFixesTest extends WP_UnitTestCase {
 
 	public function test_agreement_container_survives_kses(): void {
 		$html = '<div id="isoft-fmf-agree-content-1" class="isoft-fmf-agree-content" hidden>Terms</div>';
-		$allowed = ( new ReflectionMethod( 'ISOFT_FMF_Shortcodes', 'allowed_html' ) )->invoke( null );
+		$allowed = isoft_fmf_allowed_html();
 		$this->assertSame( $html, wp_kses( $html, $allowed ) );
 	}
 
