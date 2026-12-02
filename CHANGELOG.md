@@ -2,6 +2,12 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (0.19.5)
+
+### Fixed
+
+- The Parent dropdown on the `isoft_fmf_category` screens listed every category for users limited by `ISOFT_FMF_Category_Acl` (saving an outside parent was already refused in 0.19.4). New `filter_parent_dropdown()` on `taxonomy_parent_dropdown_args`: `include` = the user's effective categories; on Add, no "None" (top level is not theirs); on Edit, the current parent stays in the list and "None" stays when it is the current parent, so saving other fields never moves the category. An empty list includes `0` (nothing) rather than every term.
+
 ## [0.19.4] — 2026-12-02
 
 Fixes from a re-inspection of 0.19.3.

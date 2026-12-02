@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.19.4
+Stable tag: 0.19.5-dev
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,10 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 0.19.5 =
+
+**Only the choices you can use.** When an editor limited to some categories adds or edits a category, the Parent list now shows just their own categories. Before, it listed every category on the site and refused the ones outside theirs only after saving.
+
 = What's new in 0.19.4 =
 
 **Departments stay in their lane.** Editors limited to some categories can now only rename, edit or delete those categories, add new ones inside them, and cannot move them elsewhere. Before, the categories screen let them change any category on the site.
@@ -23,16 +27,6 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 **Agreements look right everywhere.** Agreement text keeps its bold, lists and headings in download tables and compact embeds, just like on the download card. Single-download embeds and buttons now also stay hidden while their category waits for approval.
 
 **Safer moves and more private logs.** Moving a download with several files to another category checks every file first, so a name clash no longer leaves the files split between two folders. With detailed logging turned off, editors no longer see visitors' IP addresses recorded earlier.
-
-= What's new in 0.19.3 =
-
-**Your download log stays private.** The download log shows who downloaded what, and with detailed logging also visitors' IP addresses, so it is now for administrators only. If your editors need it, turn on "Editors can view the download log" under Settings; each editor then sees the entries for the categories assigned to them. Statistics stay open to editors as before.
-
-**Department access, everywhere.** Editors limited to some categories can now only file downloads in those categories from the block editor too, and the category list there shows just their own. Downloads in a category that is still waiting for approval no longer appear on the site, or download, until it is approved.
-
-**Find any category in seconds.** Wherever you pick a category, in a download's settings or in the Download List, Download Button and Category Grid blocks, categories now appear in their real tree order with the full path, and you can type any part of a name to find it. On sites with hundreds of categories this replaces a long list where subcategories were scattered away from their parents.
-
-**A round of fixes from a code review.** Download buttons with an agreement work in download lists again, changing the address of downloads or categories in Settings takes effect at once, files in subfolders download correctly with the nginx serving option, admin links work when WordPress lives in a subfolder, and the download limit counts each hour fairly. On a server with too old a PHP, the plugin now explains why instead of stopping the site.
 
 = Key features =
 
@@ -327,6 +321,10 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 0.19.5 =
+
+* **Fixed:** the Parent list on the category screens offered editors limited to some categories every category, not just their own.
+
 = 0.19.4 =
 
 * **Changed:** editors limited to some categories can only edit, delete, create and move categories within their own.
@@ -545,6 +543,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.19.5 =
+Editors limited to some categories see only their own categories in the Parent list. No database changes.
 
 = 0.19.4 =
 Editors limited to some categories can now only manage categories within their own. No database changes.

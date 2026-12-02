@@ -44,6 +44,7 @@ class ISOFT_FMF_Category_ACL {
 		add_filter( 'map_meta_cap', array( $this, 'map_term_meta_cap' ), 10, 4 );
 		add_filter( 'pre_insert_term', array( $this, 'enforce_parent_on_create' ), 10, 3 );
 		add_filter( 'wp_update_term_parent', array( $this, 'enforce_parent_on_update' ), 10, 3 );
+		add_filter( 'taxonomy_parent_dropdown_args', array( $this, 'filter_parent_dropdown' ), 10, 3 );
 
 		// Reject category-change saves when the target is outside the user's reach.
 		add_action( 'save_post_isoft_fmf_file', array( $this, 'enforce_category_on_save' ), 1, 3 );
@@ -315,6 +316,36 @@ class ISOFT_FMF_Category_ACL {
 		return $parent;
 	}
 
+	/**
+	 * The Parent dropdown on the category screens offers a limited user
+	 * only parents they can save: their own categories. Adding a category,
+	 * there is no "None" (top level is not theirs). Editing one, the
+	 * current parent stays in the list, and "None" stays when it is the
+	 * current parent, so saving other fields never moves the category.
+	 *
+	 * @param array  $args     wp_dropdown_categories() arguments.
+	 * @param string $taxonomy Taxonomy.
+	 * @param string $context  'new' or 'edit'.
+	 * @return array
+	 */
+	public function filter_parent_dropdown( $args, $taxonomy, $context = 'new' ) {
+		$user_id = get_current_user_id();
+		if ( 'isoft_fmf_category' !== $taxonomy || ! $user_id || self::is_unrestricted( $user_id ) ) {
+			return $args;
+		}
+		$include = array_map( 'intval', array_keys( self::get_effective( $user_id ) ) );
+		$current = 'edit' === $context ? (int) ( $args['selected'] ?? 0 ) : 0;
+		if ( $current > 0 ) {
+			$include[] = $current;
+		}
+		// An empty include list would list every category.
+		$args['include'] = $include ? array_values( array_unique( $include ) ) : array( 0 );
+		if ( 'edit' !== $context || $current > 0 ) {
+			unset( $args['show_option_none'], $args['option_none_value'] );
+		}
+		return $args;
+	}
+
 	// -------------------------------------------------------------------------
 	// Save-time category target / source check
 	// -------------------------------------------------------------------------
@@ -547,9 +578,8 @@ class ISOFT_FMF_Category_ACL {
 	 *   - Only isoft_fmf_category queries.
 	 *   - Only for restricted users (admins bypass).
 	 *
-	 * We do NOT filter taxonomy term admin pages (edit-tags.php) because
-	 * term-management uses a separate capability (isoft_fmf_manage_categories)
-	 * and should remain full-view for anyone who has it.
+	 * The category screens (edit-tags.php) are limited separately: term caps
+	 * in map_term_meta_cap() and the Parent list in filter_parent_dropdown().
 	 */
 	public function filter_category_metabox_terms( array $args, array $taxonomies ): array {
 		if ( ! is_admin() ) {
