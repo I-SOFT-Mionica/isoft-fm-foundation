@@ -82,6 +82,7 @@ class ISOFT_FMF_Log_Access {
 
 		// Every part of $where is prepared above or built from integers.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- Live, paginated log read; see the note above.
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $pii is one of two fixed strings; $where is prepared above.
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT l.id, l.download_id, p.post_title AS download_title,
@@ -94,6 +95,7 @@ class ISOFT_FMF_Log_Access {
 				$offset
 			)
 		);
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where is prepared above.
 		$total = (int) $wpdb->get_var( "SELECT COUNT(*) {$from} {$where}" );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
 

@@ -18,10 +18,12 @@ Fixes from a re-inspection of 0.19.3.
 - `[isoft_fmf_download]`, `[isoft_fmf_button]` and the Download Button block did not check `ISOFT_FMF_Category_Pending::hides_download()`.
 - `ISOFT_FMF_Category_Folders::move_download_files()` and the Broken Links reassign moved files one by one, so a name clash on a later file left earlier ones moved. Both check every file first; a failed move puts back the files already moved.
 - Category rename path rewrite: `SUBSTRING()` counts characters, so the offset uses `mb_strlen()`.
+- `blocks/taxonomy-form/index.js` logged debug lines to the browser console on the category screens. The `console.error` lines for a failed mount stay.
 - `admin/views/log-viewer.php` checked `isoft_fmf_view_logs` instead of `ISOFT_FMF_Log_Access::can_view()` (not reachable: `render_log()` checked first).
 
 ### Improved
 
+- `ISOFT_FMF_Log_Access::page()`: justified `phpcs:ignore` for `PluginCheck.Security.DirectDB.UnescapedDBParameter` on the two log queries, so Plugin Check with experimental checks reports nothing (the two warnings were already in 0.19.3).
 - `ISOFT_FMF_Log_Access::page()`: with detailed logging off, users without `isoft_fmf_manage_settings` get `NULL` IP address and user agent, and the search does not match IP addresses.
 
 ## [0.19.3] — 2026-11-30
