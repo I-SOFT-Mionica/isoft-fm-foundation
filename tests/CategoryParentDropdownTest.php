@@ -65,6 +65,24 @@ class CategoryParentDropdownTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'show_option_none', $args );
 	}
 
+	public function test_edit_leaves_out_the_category_and_its_subcategories(): void {
+		wp_set_current_user( $this->editor );
+		$grandchild = (int) wp_insert_term( 'Grandchild ' . wp_generate_password( 4, false, false ), 'isoft_fmf_category', array( 'parent' => $this->mine_sub ) )['term_id'];
+
+		// Editing Mine: none of its own tree may be offered as its parent.
+		$args                 = $this->base_args( 0 );
+		$args['exclude_tree'] = $this->mine;
+		$args                 = $this->dropdown( $args, 'edit' );
+		$this->assertSame( array( 0 ), $args['include'] );
+
+		// Editing Mine sub: Mine stays, Mine sub and its child go.
+		$args                 = $this->base_args( $this->mine );
+		$args['exclude_tree'] = $this->mine_sub;
+		$args                 = $this->dropdown( $args, 'edit' );
+		$this->assertSame( array( $this->mine ), array_map( 'intval', $args['include'] ) );
+		$this->assertNotContains( $grandchild, array_map( 'intval', $args['include'] ) );
+	}
+
 	public function test_editor_without_categories_gets_an_empty_list(): void {
 		delete_user_meta( $this->editor, '_isoft_fmf_allowed_categories' );
 		ISOFT_FMF_Category_Acl::flush_user( $this->editor );

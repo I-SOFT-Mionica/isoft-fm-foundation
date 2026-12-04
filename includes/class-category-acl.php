@@ -338,6 +338,14 @@ class ISOFT_FMF_Category_ACL {
 		if ( $current > 0 ) {
 			$include[] = $current;
 		}
+		// get_terms() ignores exclude_tree when include is set, so leave out
+		// the edited category and its subcategories here, as core does.
+		$editing = 'edit' === $context ? (int) ( $args['exclude_tree'] ?? 0 ) : 0;
+		if ( $editing > 0 ) {
+			$children = get_term_children( $editing, 'isoft_fmf_category' );
+			$tree     = array_merge( array( $editing ), is_array( $children ) ? array_map( 'intval', $children ) : array() );
+			$include  = array_diff( $include, $tree );
+		}
 		// An empty include list would list every category.
 		$args['include'] = $include ? array_values( array_unique( $include ) ) : array( 0 );
 		if ( 'edit' !== $context || $current > 0 ) {
