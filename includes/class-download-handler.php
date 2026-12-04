@@ -135,7 +135,7 @@ class ISOFT_FMF_Download_Handler {
 			return;
 		}
 
-		$this->record_remote( $file, $range );
+		$this->record_remote( $file, self::response_counts( $resolution, $range ) );
 		if ( 'redirect' === $resolution['mode'] ) {
 			// A signed cloud address must not be kept by a cache.
 			nocache_headers();
@@ -154,7 +154,7 @@ class ISOFT_FMF_Download_Handler {
 	 *
 	 * @return array{mode:string, url?:string, stream?:callable, headers?:array<string,string>, status?:int}|null
 	 *         redirect: 'url' (http or https); proxy: 'stream', 'headers' (only
-	 *         the ones that describe the body), 'status' (200 or 206); null
+	 *         the ones that describe the body), 'status' (200, 206 or 416); null
 	 *         when there is no usable answer.
 	 */
 	public static function resolve_remote( object $file, int $download_id, string $range, bool $head ): ?array {
@@ -164,7 +164,8 @@ class ISOFT_FMF_Download_Handler {
 			 *
 			 * @param null|WP_Error|array $resolution Null or WP_Error: unavailable.
 			 *                                        array( 'mode' => 'redirect', 'url' => ... ), or
-			 *                                        array( 'mode' => 'proxy', 'stream' => callable, 'headers' => array(), 'status' => 200|206 ).
+			 *                                        array( 'mode' => 'proxy', 'stream' => callable, 'headers' => array(), 'status' => 200|206|416 ).
+			 *                                        A 416 needs no stream: it is sent with an empty body.
 			 * @param object              $file       The file row.
 			 * @param array               $context    'download_id'; 'range': the Range header or '';
 			 *                                        'head': true for a HEAD request (headers only,
@@ -195,6 +196,12 @@ class ISOFT_FMF_Download_Handler {
 			);
 		}
 
+		$status = 'proxy' === $mode ? (int) ( $resolution['status'] ?? 200 ) : 0;
+		$status = in_array( $status, array( 206, 416 ), true ) ? $status : 200;
+		if ( 'proxy' === $mode && 416 === $status ) {
+			$resolution['stream'] = static function (): void {};
+		}
+
 		if ( 'proxy' === $mode && is_callable( $resolution['stream'] ?? null ) ) {
 			$describing = array( 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified' );
 			$headers    = array();
@@ -207,7 +214,7 @@ class ISOFT_FMF_Download_Handler {
 				'mode'    => 'proxy',
 				'stream'  => $resolution['stream'],
 				'headers' => $headers,
-				'status'  => 206 === (int) ( $resolution['status'] ?? 200 ) ? 206 : 200,
+				'status'  => $status,
 			);
 		}
 
@@ -259,6 +266,35 @@ class ISOFT_FMF_Download_Handler {
 	}
 
 	/**
+	 * Whether a resolved remote answer is a new download, judged by what is
+	 * sent: a proxied 200 (the whole file, whatever was asked) or a 206 whose
+	 * Content-Range starts at byte 0. A 416 or a later part is not. For a
+	 * redirect Foundation cannot see what the cloud sends, so the Range
+	 * header decides. HEAD is the caller's check.
+	 *
+	 * @param array  $resolution What resolve_remote() returned.
+	 * @param string $range      The visitor's Range header, or ''.
+	 */
+	public static function response_counts( array $resolution, string $range ): bool {
+		if ( 'proxy' !== ( $resolution['mode'] ?? '' ) ) {
+			return self::range_counts( $range );
+		}
+		$status = (int) ( $resolution['status'] ?? 200 );
+		if ( 200 === $status ) {
+			return true;
+		}
+		if ( 206 !== $status ) {
+			return false;
+		}
+		foreach ( (array) ( $resolution['headers'] ?? array() ) as $name => $value ) {
+			if ( 'content-range' === strtolower( (string) $name ) ) {
+				return 1 === preg_match( '/^\s*bytes\s+0+\s*-/i', (string) $value );
+			}
+		}
+		return self::range_counts( $range );
+	}
+
+	/**
 	 * One byte range from a Range header, for a file of $size bytes.
 	 *
 	 * @return array{0:int, 1:int}|null|false Start and end (inclusive); null to
@@ -296,8 +332,8 @@ class ISOFT_FMF_Download_Handler {
 		return '' === $if_range || $if_range === $last_modified;
 	}
 
-	private function record_remote( object $file, string $range ): void {
-		if ( ! self::is_head() && self::range_counts( $range ) ) {
+	private function record_remote( object $file, bool $counts ): void {
+		if ( ! self::is_head() && $counts ) {
 			$log_id = isoft_fmf_record_download( (int) $file->id );
 			do_action( 'isoft_fmf_after_download', $log_id );
 		}
@@ -311,6 +347,24 @@ class ISOFT_FMF_Download_Handler {
 	 * @param array<string, mixed> $resolution The filter's answer.
 	 */
 	private function proxy_remote( object $file, array $resolution ): void {
+		if ( 416 === $resolution['status'] ) {
+			// Range not satisfiable: the size in Content-Range, no body.
+			$headers = array(
+				'X-Content-Type-Options' => 'nosniff',
+				'Cache-Control'          => 'no-store, no-cache, must-revalidate',
+			);
+			foreach ( $resolution['headers'] as $name => $value ) {
+				if ( 'content-range' === strtolower( $name ) ) {
+					$headers['Content-Range'] = $value;
+				}
+			}
+			$headers['Content-Length'] = '0';
+			$this->send_status( 416 );
+			$this->send_headers( $headers );
+			$this->finish();
+			return;
+		}
+
 		$headers = apply_filters(
 			'isoft_fmf_download_headers',
 			array(
