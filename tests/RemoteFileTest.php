@@ -358,26 +358,112 @@ class RemoteFileTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A redirect hides what the cloud sends: the Range header decides.
+	 *
 	 * @dataProvider ranges
 	 */
-	public function test_only_a_request_from_the_start_counts( string $range, int $expected ): void {
+	public function test_a_redirect_counts_only_a_request_from_the_start( string $range, int $expected ): void {
 		$_SERVER['HTTP_RANGE'] = $range;
-		$this->answer( $this->proxy() );
+		$this->answer(
+			array(
+				'mode' => 'redirect',
+				'url'  => 'https://cloud.example/signed',
+			)
+		);
 
-		$this->run_handler();
+		$this->redirected_to();
 
 		$this->assertSame( $expected, $this->times_counted() );
 	}
 
 	public static function ranges(): array {
 		return array(
-			'from the start'      => array( 'bytes=0-', 1 ),
-			'first segment'       => array( 'bytes=0-1023', 1 ),
-			'resumed'             => array( 'bytes=500-', 0 ),
-			'later segment'       => array( 'bytes=1024-2047', 0 ),
-			'the last bytes'      => array( 'bytes=-500', 0 ),
-			'zero-like offset'    => array( 'bytes=01-', 0 ),
+			'from the start'   => array( 'bytes=0-', 1 ),
+			'first segment'    => array( 'bytes=0-1023', 1 ),
+			'resumed'          => array( 'bytes=500-', 0 ),
+			'later segment'    => array( 'bytes=1024-2047', 0 ),
+			'the last bytes'   => array( 'bytes=-500', 0 ),
+			'zero-like offset' => array( 'bytes=01-', 0 ),
 		);
+	}
+
+	/**
+	 * A proxied answer counts by what is sent, not by what was asked.
+	 *
+	 * @dataProvider proxied_answers
+	 */
+	public function test_a_proxy_counts_by_what_is_sent( string $range, array $answer, int $expected ): void {
+		$_SERVER['HTTP_RANGE'] = $range;
+		$this->answer( $this->proxy( $answer ) );
+
+		$this->run_handler();
+
+		$this->assertSame( $expected, $this->times_counted() );
+	}
+
+	public static function proxied_answers(): array {
+		$part = static fn( string $range ): array => array(
+			'status'  => 206,
+			'headers' => array( 'Content-Range' => $range ),
+		);
+		return array(
+			'no range, whole file'         => array( '', array(), 1 ),
+			'range ignored, whole file'    => array( 'bytes=500-', array( 'status' => 200 ), 1 ),
+			'unsatisfiable, whole file'    => array( 'bytes=999999999-', array(), 1 ),
+			'first part'                   => array( 'bytes=0-999', $part( 'bytes 0-999/2048' ), 1 ),
+			'resumed part'                 => array( 'bytes=500-', $part( 'bytes 500-2047/2048' ), 0 ),
+			'later part, lowercase header' => array( 'bytes=500-999', array( 'status' => 206, 'headers' => array( 'content-range' => 'bytes 500-999/1000' ) ), 0 ),
+			'206 without Content-Range'    => array( 'bytes=500-', array( 'status' => 206 ), 0 ),
+			'206 without it, from 0'       => array( 'bytes=0-', array( 'status' => 206 ), 1 ),
+		);
+	}
+
+	public function test_a_416_is_sent_empty_with_its_range_and_not_counted(): void {
+		$_SERVER['HTTP_RANGE'] = 'bytes=999999999-';
+		$called                = false;
+		$this->answer(
+			array(
+				'mode'    => 'proxy',
+				'status'  => 416,
+				'headers' => array( 'Content-Range' => 'bytes */1000' ),
+				'stream'  => static function () use ( &$called ): void {
+					$called = true;
+					echo 'BODY';
+				},
+			)
+		);
+
+		$this->assertSame( '', $this->run_handler() );
+		$this->assertFalse( $called );
+		$this->assertSame( 416, $this->handler->status );
+		$this->assertSame( 'bytes */1000', $this->handler->sent['Content-Range'] );
+		$this->assertSame( '0', $this->handler->sent['Content-Length'] );
+		$this->assertArrayNotHasKey( 'Content-Disposition', $this->handler->sent );
+		$this->assertNull( $this->handler->unavailable );
+		$this->assertSame( 0, $this->times_counted() );
+		$this->assertTrue( isoft_fmf_has_feature( 'remote_416' ) );
+	}
+
+	public function test_a_416_needs_no_stream(): void {
+		$this->answer(
+			array(
+				'mode'    => 'proxy',
+				'status'  => 416,
+				'headers' => array( 'Content-Range' => 'bytes */1000' ),
+			)
+		);
+
+		$this->assertSame( '', $this->run_handler() );
+		$this->assertSame( 416, $this->handler->status );
+		$this->assertNull( $this->handler->unavailable );
+	}
+
+	public function test_an_unknown_status_becomes_200(): void {
+		$this->answer( $this->proxy( array( 'status' => 302 ) ) );
+
+		$this->assertSame( 'BODY', $this->run_handler() );
+		$this->assertSame( 200, $this->handler->status );
+		$this->assertSame( 1, $this->times_counted() );
 	}
 
 	public function test_a_refused_visitor_never_reaches_the_filter(): void {

@@ -822,14 +822,17 @@ function isoft_fmf_public_file( int $file_id ): ?array {
  * remote one and not held back), then asks the owning plugin through
  * `isoft_fmf_resolve_remote_file` as user 0, the same way the download
  * handler does. Does not count: record with isoft_fmf_record_download() once
- * served (isoft_fmf_range_counts() says whether a range is a new download).
+ * served (isoft_fmf_remote_response_counts() says whether the answer is a new
+ * download).
  * Rate limits, the user-agent blocklist and hotlink protection need the real
  * visitor and are the gateway's own.
  *
  * @param string $range The visitor's Range header, or ''.
  * @param bool   $head  True for a HEAD request: do not call 'stream'.
  * @return array|null array( 'mode' => 'redirect', 'url' ) or
- *                    array( 'mode' => 'proxy', 'stream', 'headers', 'status' );
+ *                    array( 'mode' => 'proxy', 'stream', 'headers', 'status' )
+ *                    with status 200, 206 or 416 (send 416 with its
+ *                    Content-Range and an empty body; do not call 'stream');
  *                    null when the file may not or cannot be delivered.
  */
 function isoft_fmf_resolve_public_remote_file( int $file_id, string $range = '', bool $head = false ): ?array {
@@ -857,6 +860,16 @@ function isoft_fmf_resolve_public_remote_file( int $file_id, string $range = '',
  */
 function isoft_fmf_range_counts( string $range ): bool {
 	return ISOFT_FMF_Download_Handler::range_counts( $range );
+}
+
+/**
+ * Whether a resolved remote answer (from isoft_fmf_resolve_public_remote_file())
+ * is a new download, judged by what is sent: a proxied 200, or a 206 whose
+ * Content-Range starts at byte 0; never a 416. For a redirect, the Range
+ * header decides (isoft_fmf_range_counts()). A HEAD request never counts.
+ */
+function isoft_fmf_remote_response_counts( array $resolution, string $range = '' ): bool {
+	return ISOFT_FMF_Download_Handler::response_counts( $resolution, $range );
 }
 
 /**
@@ -896,6 +909,7 @@ function isoft_fmf_features(): array {
 		'range_requests',
 		'download_license',
 		'public_remote_file',
+		'remote_416',
 	);
 
 	/**

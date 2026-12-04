@@ -204,6 +204,41 @@ class PublicRemoteFileTest extends WP_UnitTestCase {
 		$this->assertNull( isoft_fmf_resolve_public_remote_file( 999999 ) );
 	}
 
+	public function test_a_gateway_gets_a_416_and_a_count_rule(): void {
+		add_filter(
+			'isoft_fmf_resolve_remote_file',
+			static fn(): array => array(
+				'mode'    => 'proxy',
+				'status'  => 416,
+				'headers' => array( 'Content-Range' => 'bytes */2048' ),
+			)
+		);
+
+		$result = isoft_fmf_resolve_public_remote_file( $this->file, 'bytes=999999-' );
+
+		$this->assertSame( 416, $result['status'] );
+		$this->assertSame( array( 'Content-Range' => 'bytes */2048' ), $result['headers'] );
+		$this->assertFalse( isoft_fmf_remote_response_counts( $result, 'bytes=999999-' ) );
+		$this->assertTrue(
+			isoft_fmf_remote_response_counts(
+				array(
+					'mode'   => 'proxy',
+					'status' => 200,
+				),
+				'bytes=500-'
+			)
+		);
+		$this->assertFalse(
+			isoft_fmf_remote_response_counts(
+				array(
+					'mode' => 'redirect',
+					'url'  => 'https://cloud.example/x',
+				),
+				'bytes=500-'
+			)
+		);
+	}
+
 	public function test_range_counts(): void {
 		$this->assertTrue( isoft_fmf_range_counts( '' ) );
 		$this->assertTrue( isoft_fmf_range_counts( 'bytes=0-99' ) );

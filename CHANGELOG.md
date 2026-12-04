@@ -2,11 +2,16 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
-## [0.19.5] — 2026-12-04
+## [Unreleased] (0.19.5)
+
+### Added
+
+- `isoft_fmf_resolve_remote_file` may answer `status => 416` (with `Content-Range: bytes */<size>`, no stream needed): sent with `Content-Length: 0` and no body, not counted. Also passed through `isoft_fmf_resolve_public_remote_file()`. Feature `remote_416`. Before, any status other than 206 became 200.
 
 ### Fixed
 
 - The Parent dropdown on the `isoft_fmf_category` screens listed every category for users limited by `ISOFT_FMF_Category_Acl` (saving an outside parent was already refused in 0.19.4). New `filter_parent_dropdown()` on `taxonomy_parent_dropdown_args`: `include` = the user's effective categories; on Add, no "None" (top level is not theirs); on Edit, the current parent stays in the list and "None" stays when it is the current parent, so saving other fields never moves the category. On Edit, the category itself and its subcategories are left out (`get_terms()` ignores `exclude_tree` once `include` is set). An empty list includes `0` (nothing) rather than every term.
+- Remote files (`file_type` `remote`) were counted by the request's Range header alone, while the provider's answer decided what was sent: a provider answering an unsatisfiable range with the whole file (200) gave it away uncounted. Proxied answers now count by what is sent (`ISOFT_FMF_Download_Handler::response_counts()`): 200 counts, 206 counts when its `Content-Range` starts at byte 0, 416 never. Redirects keep the Range header rule. New public `isoft_fmf_remote_response_counts( $resolution, $range )` for gateways.
 
 ## [0.19.4] — 2026-12-02
 

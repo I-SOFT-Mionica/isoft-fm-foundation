@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.19.5
+Stable tag: 0.19.5-dev
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,8 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 = What's new in 0.19.5 =
 
 **Only the choices you can use.** When an editor limited to some categories adds or edits a category, the Parent list now shows just their own categories. Before, it listed every category on the site and refused the ones outside theirs only after saving.
+
+**Cloud files counted fairly.** Downloads of files kept in cloud storage now count by what is actually sent, so a request for an impossible part of a file can no longer fetch it uncounted, and download managers get the standard answer when they ask for a part past the end.
 
 = What's new in 0.19.4 =
 
@@ -324,6 +326,7 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 = 0.19.5 =
 
 * **Fixed:** the Parent list on the category screens offered editors limited to some categories every category, not just their own.
+* **Fixed:** cloud-stored files are counted by what is sent, so an unusual range request can no longer download one uncounted; a range past the end gets the standard "range not satisfiable" answer.
 
 = 0.19.4 =
 
