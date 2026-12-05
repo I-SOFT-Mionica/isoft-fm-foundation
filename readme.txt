@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.19.5
+Stable tag: 0.20.0-dev
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,19 +16,23 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 0.20.0 =
+
+**Swap in a new version, keep everything else.** A file can now be replaced with its new version in place: the link, the download count and the history stay, and the old file is only removed once the new one is safely stored. Visitors can see an "Updated" mark next to the title for as many days as you choose.
+
+**Move a whole library to another site.** Everything a move needs is now available to migration tools: every file with its original date, category icons and order, licenses, download details, and the full download history and statistics.
+
+**Personal data requests, covered.** The download log now takes part in WordPress's own personal data export and erasure. Erasing removes who downloaded, while the downloads stay counted.
+
+**Links that pass strict firewalls.** Download links can drop the question mark, as /file/12/report.pdf, for sites behind proxies and firewalls that filter query strings. Off until you turn it on.
+
+**ZIP downloads that keep up.** A saved "Download all" ZIP is rebuilt when a file in it is renamed or replaced, and when its category is renamed.
+
 = What's new in 0.19.5 =
 
 **Only the choices you can use.** When an editor limited to some categories adds or edits a category, the Parent list now shows just their own categories. Before, it listed every category on the site and refused the ones outside theirs only after saving.
 
 **Cloud files counted fairly.** Downloads of files kept in cloud storage now count by what is actually sent, so a request for an impossible part of a file can no longer fetch it uncounted, and download managers get the standard answer when they ask for a part past the end.
-
-= What's new in 0.19.4 =
-
-**Departments stay in their lane.** Editors limited to some categories can now only rename, edit or delete those categories, add new ones inside them, and cannot move them elsewhere. Before, the categories screen let them change any category on the site.
-
-**Agreements look right everywhere.** Agreement text keeps its bold, lists and headings in download tables and compact embeds, just like on the download card. Single-download embeds and buttons now also stay hidden while their category waits for approval.
-
-**Safer moves and more private logs.** Moving a download with several files to another category checks every file first, so a name clash no longer leaves the files split between two folders. With detailed logging turned off, editors no longer see visitors' IP addresses recorded earlier.
 
 = Key features =
 
@@ -323,6 +327,17 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 0.20.0 =
+
+* **Added:** replace a stored file with a new version in place, keeping its link, count and history; the download is marked as updated.
+* **Added:** an optional "Updated" mark on downloads whose file was replaced in the last days you choose (Settings > Display).
+* **Added:** download links without a query string, off by default (Settings > Advanced).
+* **Added:** the download log in WordPress's personal data export and erasure.
+* **Added:** functions for moving a library between sites with its dates, details, log and statistics.
+* **Fixed:** a cached "Download all" ZIP kept old file names after a rename, and a replacement that kept the old file date went unnoticed.
+* **Fixed:** renaming a category now tells static builds and caches that its downloads' files moved.
+* **Fixed:** replacing a missing file from Broken Links no longer removes the old file before the new one is in place.
+
 = 0.19.5 =
 
 * **Fixed:** the Parent list on the category screens offered editors limited to some categories every category, not just their own.
@@ -546,6 +561,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.20.0 =
+Release candidate for 1.0. New: replace a file in place, an optional "Updated" mark, links without a query string, the log in the personal data tools. Nothing changes for visitors until you turn it on. No database changes.
 
 = 0.19.5 =
 Editors limited to some categories see only their own categories in the Parent list. No database changes.

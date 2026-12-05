@@ -219,6 +219,21 @@
 	margin-left: .3em;
 }
 
+/* Updated badge: the download's file was replaced recently */
+.isoft-fmf-badge--updated {
+	display: inline-block;
+	padding: .1em .4em;
+	font-size: .625em;
+	font-weight: 700;
+	border-radius: 2px;
+	text-transform: uppercase;
+	letter-spacing: .05em;
+	background: var(--isoft-fmf-badge-updated-bg, #2271b1);
+	color: var(--isoft-fmf-badge-updated-color, #fff);
+	vertical-align: middle;
+	margin-left: .3em;
+}
+
 /* Agreement modal overlay — hidden by default, shown via .is-open */
 .isoft-fmf-modal-overlay {
 	display: none;

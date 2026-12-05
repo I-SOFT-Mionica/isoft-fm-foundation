@@ -167,6 +167,15 @@ const TAB_SCHEMAS = {
 			default:     '',
 		},
 		{
+			key:     'isoft_fmf_updated_badge_days',
+			label:   __( 'Show "Updated" for this many days after a file is replaced', 'isoft-fm-foundation' ),
+			type:    'number',
+			min:     0,
+			max:     365,
+			help:    __( 'A download whose file was replaced with a new version shows an "Updated" mark next to its title for this many days. 0 = never show it.', 'isoft-fm-foundation' ),
+			default: 0,
+		},
+		{
 			key:     'isoft_fmf_enable_zip_bundle',
 			label:   __( 'Show a "Download all as ZIP" button on multi-file downloads', 'isoft-fm-foundation' ),
 			type:    'toggle',
@@ -298,6 +307,21 @@ const TAB_SCHEMAS = {
 			min:     0,
 			help:    __( 'How long browsers, CDNs and page caches may keep anonymous public-API answers. Lower it if a static site rebuilds right after you publish; 0 = never cache.', 'isoft-fm-foundation' ),
 			default: 300,
+		},
+		{
+			key:     'isoft_fmf_clean_links',
+			label:   __( 'Download links without a query string', 'isoft-fm-foundation' ),
+			type:    'toggle',
+			help:    __( 'Download links look like /file/12/report.pdf instead of /?isoft_fmf_download=12, for firewalls and proxies that filter query strings. Links already handed out keep working. Restricted downloads still carry a security token after a question mark; turn on cache-friendly links (Security) for public downloads to have none at all. Needs pretty permalinks.', 'isoft-fm-foundation' ),
+			default: 0,
+		},
+		{
+			key:         'isoft_fmf_clean_links_base',
+			label:       __( 'First part of those links', 'isoft-fm-foundation' ),
+			type:        'text',
+			placeholder: 'file',
+			help:        __( 'For example preuzmi gives /preuzmi/12/report.pdf. Must not be a page, category or archive address already in use. Empty = file.', 'isoft-fm-foundation' ),
+			default:     '',
 		},
 		{
 			key:     'isoft_fmf_delete_data_on_uninstall',

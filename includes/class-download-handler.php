@@ -5,7 +5,38 @@ class ISOFT_FMF_Download_Handler {
 
 	public function register_hooks(): void {
 		add_filter( 'query_vars', array( $this, 'add_query_var' ) );
+		add_action( 'init', array( self::class, 'add_clean_link_rules' ) );
+		add_filter( 'redirect_canonical', array( self::class, 'keep_download_url' ) );
 		add_action( 'template_redirect', array( $this, 'handle' ) );
+	}
+
+	/**
+	 * Rewrite rules for links without a query string (Settings > Advanced):
+	 * /<base>/<file id>/<name> and /<base>/zip/<download id>/<name>. They set
+	 * the same query vars as the classic links, so every gate runs unchanged.
+	 */
+	public static function add_clean_link_rules(): void {
+		if ( ! isoft_fmf_clean_links_enabled() ) {
+			return;
+		}
+		$base = preg_quote( isoft_fmf_clean_links_base(), '#' );
+		add_rewrite_rule( '^' . $base . '/zip/([0-9]+)/[^/]+/?$', 'index.php?isoft_fmf_bundle=$matches[1]', 'top' );
+		add_rewrite_rule( '^' . $base . '/([0-9]+)/[^/]+/?$', 'index.php?isoft_fmf_download=$matches[1]', 'top' );
+	}
+
+	/**
+	 * No canonical redirect for a download or ZIP request: WordPress would
+	 * otherwise treat /<base>/<id>/<name> as the home page and redirect it
+	 * before the handler runs.
+	 *
+	 * @param string|false $redirect_url Where WordPress would redirect.
+	 * @return string|false
+	 */
+	public static function keep_download_url( $redirect_url ) {
+		if ( get_query_var( 'isoft_fmf_download' ) || get_query_var( 'isoft_fmf_bundle' ) ) {
+			return false;
+		}
+		return $redirect_url;
 	}
 
 	public function add_query_var( array $vars ): array {

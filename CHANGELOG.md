@@ -2,6 +2,24 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (0.20.0, release candidate for 1.0.0)
+
+### Added
+
+- **Replace a stored file** (Sentinel's same-name review): `isoft_fmf_replace_file( $file_id, $source_abs, $args )`. Veto first (`isoft_fmf_pre_attach_file`, origin `replace`, with `file_id`), then the content is written to a hidden temporary file in the same folder and renamed over the old one (`ISOFT_FMF_File_Api::write_over()`), so a refusal or failure leaves file and row unchanged. Keeps name and path; updates hash, size, type, inode; clears a missing state; `mode` `copy` or `move`. Refuses remote and external files, symlinks, non-regular sources and sources inside storage (`isoft_fmf_source_in_storage`). Feature `replace_file`.
+- **File details:** `isoft_fmf_get_file()` (any file, any status or access, one documented shape via `ISOFT_FMF_File_Api::shape()`), `isoft_fmf_get_download_files()`, `isoft_fmf_file_for_name( $name, $category_id )` (the collision rule). Features `file_info`, `library_read`.
+- **"Updated" mark** (jDownloads had it): `isoft_fmf_mark_download_updated()` moves `post_modified` to now without save hooks and stores `_isoft_fmf_updated_at`; `isoft_fmf_download_is_updated()` is true within the new `isoft_fmf_updated_badge_days` setting (Display, default 0 = off). Shown as a badge on the download card (`.isoft-fmf-badge--updated`, `--isoft-fmf-badge-updated-bg` / `-color`), and as `updated` / `updated_at` in the public REST item. Feature `updated_mark`.
+- **Library moves between Foundation sites** (Nomad): `created_at` on `isoft_fmf_attach_file()`, `isoft_fmf_attach_remote_file()`, `isoft_fmf_add_external_link()` (`isoft_fmf_bad_date` for malformed or future dates); `icon` and `sort_order` on `isoft_fmf_create_category()`; `isoft_fmf_get_licenses()`; `isoft_fmf_get_download_meta()` / `isoft_fmf_set_download_meta()` by plain names (`ISOFT_FMF_Library_Transfer`). Features `library_read`, `library_write`, `download_meta`.
+- **Log transfer:** `isoft_fmf_export_log()`, `isoft_fmf_export_daily()`, `isoft_fmf_import_log_rows()` (no hooks or counters, idempotent through the existing `idempotency_key` column, personal fields only with detailed logging on, refused when logging is off), `isoft_fmf_import_daily_rows()`, `isoft_fmf_rebuild_daily()`. Feature `log_transfer`.
+- **Privacy tools:** `ISOFT_FMF_Privacy` registers a personal data exporter and eraser for the download log (rows by user ID; erasure keeps the row and nulls user, login, IP, user agent, referer) and suggested privacy policy text. Feature `privacy_tools`.
+- **Download links without a query string** (opt-in, Settings > Advanced: `isoft_fmf_clean_links`, `isoft_fmf_clean_links_base`, default `file`): `/<base>/<file id>/<name>` and `/<base>/zip/<download id>/<slug>.zip` rewrite to the existing query vars, so every gate runs unchanged; a nonce stays as `?nonce=`. Needs pretty permalinks. `redirect_canonical` is skipped for download and ZIP requests. Feature `clean_links`.
+
+### Fixed
+
+- The ZIP cache compared only file IDs and the newest mtime, so a renamed file kept its old name in a cached ZIP and a replacement that kept an older mtime was served stale. The sidecar now carries a digest of each file's hash and name; sidecars from before rebuild once.
+- Renaming or moving a category moved its files without telling anyone: each download whose files moved now has its cached ZIP dropped and `isoft_fmf_content_changed( 'download', $id )` announced.
+- Broken Links "reupload" deleted the old file before moving the new one in; it now uses the same write-then-rename as `isoft_fmf_replace_file()`.
+
 ## [0.19.5] — 2026-12-04
 
 ### Added

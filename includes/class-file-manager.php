@@ -117,6 +117,32 @@ class ISOFT_FMF_File_Manager {
 	}
 
 	/**
+	 * Rewrite a file row after its content was replaced: hash, size and
+	 * type. Returns false when the row does not exist.
+	 */
+	public function replace_content( int $file_id, string $sha256, int $size, string $mime ): bool {
+		global $wpdb;
+		$file = $this->get_file_uncached( $file_id );
+		if ( ! $file ) {
+			return false;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
+		$wpdb->update(
+			$this->table,
+			array(
+				'file_hash' => $sha256,
+				'file_size' => $size,
+				'file_mime' => sanitize_mime_type( $mime ),
+			),
+			array( 'id' => $file_id ),
+			array( '%s', '%d', '%s' ),
+			array( '%d' )
+		);
+		self::bust_cache_for( (int) $file->download_id, $file_id );
+		return true;
+	}
+
+	/**
 	 * Set or clear the "unavailable" flag (file kept, download refused).
 	 * Returns false when the row does not exist.
 	 */
@@ -254,6 +280,10 @@ class ISOFT_FMF_File_Manager {
 			$data['inode'] = $inode;
 			$formats[]     = '%d';
 		}
+		if ( ! empty( $args['created_at'] ) ) {
+			$data['created_at'] = (string) $args['created_at'];
+			$formats[]          = '%s';
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
 		$result = $wpdb->insert( $this->table, $data, $formats );
@@ -275,20 +305,23 @@ class ISOFT_FMF_File_Manager {
 	public function add_external_link( int $download_id, string $url, array $args = array() ): int|false {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
-		$result = $wpdb->insert(
-			$this->table,
-			array(
-				'download_id'  => $download_id,
-				'file_type'    => 'external',
-				'title'        => sanitize_text_field( $args['title'] ?? $url ),
-				'description'  => wp_kses_post( $args['description'] ?? '' ),
-				'external_url' => esc_url_raw( $url ),
-				'is_mirror'    => (int) ( $args['is_mirror'] ?? 0 ),
-				'sort_order'   => absint( $args['sort_order'] ?? 0 ),
-			),
-			array( '%d', '%s', '%s', '%s', '%s', '%d', '%d' )
+		$data    = array(
+			'download_id'  => $download_id,
+			'file_type'    => 'external',
+			'title'        => sanitize_text_field( $args['title'] ?? $url ),
+			'description'  => wp_kses_post( $args['description'] ?? '' ),
+			'external_url' => esc_url_raw( $url ),
+			'is_mirror'    => (int) ( $args['is_mirror'] ?? 0 ),
+			'sort_order'   => absint( $args['sort_order'] ?? 0 ),
 		);
+		$formats = array( '%d', '%s', '%s', '%s', '%s', '%d', '%d' );
+		if ( ! empty( $args['created_at'] ) ) {
+			$data['created_at'] = (string) $args['created_at'];
+			$formats[]          = '%s';
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
+		$result = $wpdb->insert( $this->table, $data, $formats );
 
 		if ( false === $result ) {
 			return false;
@@ -305,24 +338,27 @@ class ISOFT_FMF_File_Manager {
 	 * Add a file whose content lives elsewhere. No path or URL is stored: the
 	 * plugin that owns it answers isoft_fmf_resolve_remote_file.
 	 *
-	 * @param array{title:string, file_name:string, file_size:int, file_mime:string} $data Already cleaned.
+	 * @param array{title:string, file_name:string, file_size:int, file_mime:string, created_at?:string} $data Already cleaned.
 	 */
 	public function add_remote_file( int $download_id, array $data ): int|false {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
-		$result = $wpdb->insert(
-			$this->table,
-			array(
-				'download_id' => $download_id,
-				'file_type'   => 'remote',
-				'title'       => $data['title'],
-				'file_name'   => $data['file_name'],
-				'file_size'   => $data['file_size'],
-				'file_mime'   => $data['file_mime'],
-			),
-			array( '%d', '%s', '%s', '%s', '%d', '%s' )
+		$row     = array(
+			'download_id' => $download_id,
+			'file_type'   => 'remote',
+			'title'       => $data['title'],
+			'file_name'   => $data['file_name'],
+			'file_size'   => $data['file_size'],
+			'file_mime'   => $data['file_mime'],
 		);
+		$formats = array( '%d', '%s', '%s', '%s', '%d', '%s' );
+		if ( ! empty( $data['created_at'] ) ) {
+			$row['created_at'] = (string) $data['created_at'];
+			$formats[]         = '%s';
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
+		$result = $wpdb->insert( $this->table, $row, $formats );
 		if ( false === $result ) {
 			return false;
 		}

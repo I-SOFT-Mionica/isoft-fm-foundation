@@ -516,6 +516,7 @@ function isoft_fmf_file_exists_by_hash( string $sha256 ): int {
  *     @type string $original_name Name to sanitize. Default: basename of the source.
  *     @type string $title         Default: isoft_fmf_autofill_title() of the name.
  *     @type array  $context       Passed to the isoft_fmf_pre_attach_file filter, e.g. array( 'origin' => 'sentinel' ).
+ *     @type string $created_at    When the file was added, `Y-m-d H:i:s` site time (not in the future). Default: now.
  * }
  * @return int|WP_Error New file ID. A name clash is the isoft_fmf_filename_collision error; nothing is renamed silently.
  */
@@ -528,7 +529,7 @@ function isoft_fmf_attach_file( int $download_id, string $source_abs, array $arg
  * stored; the plugin that owns the file answers the
  * isoft_fmf_resolve_remote_file filter when someone downloads it.
  *
- * @param array{file_name:string, title?:string, file_size?:int, file_mime?:string} $args
+ * @param array{file_name:string, title?:string, file_size?:int, file_mime?:string, created_at?:string} $args
  */
 function isoft_fmf_attach_remote_file( int $download_id, array $args ): int|WP_Error {
 	return ( new ISOFT_FMF_Files_Service() )->attach_remote( $download_id, $args );
@@ -695,6 +696,198 @@ function isoft_fmf_accept_file_content( int $file_id ): array|WP_Error {
  */
 function isoft_fmf_relink_file( int $file_id, string $new_rel_path ): bool|WP_Error {
 	return ( new ISOFT_FMF_Broken_Links_Service() )->relink( $file_id, $new_rel_path );
+}
+
+/**
+ * A file row in the public shape, for any file whatever its download's
+ * status or access, or null for an unknown ID. Keys: id, download_id, type
+ * (local|external|remote), title, description, name (stored file name),
+ * rel_path (local only), size, mime, sha256, external_url (external only),
+ * is_mirror, is_missing, is_unavailable, missing_since, download_count (this
+ * file), sort_order, created (when the file was added).
+ *
+ * @return array<string, mixed>|null
+ */
+function isoft_fmf_get_file( int $file_id ): ?array {
+	$row = ( new ISOFT_FMF_File_Manager() )->get_file( $file_id );
+	return $row ? ISOFT_FMF_File_Api::shape( $row ) : null;
+}
+
+/**
+ * Every file row of a download (local, external and remote), in display
+ * order, in the shape of isoft_fmf_get_file(). Any status or access.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function isoft_fmf_get_download_files( int $download_id ): array {
+	return array_map( array( 'ISOFT_FMF_File_Api', 'shape' ), ( new ISOFT_FMF_File_Manager() )->get_files( $download_id ) );
+}
+
+/**
+ * ID of the stored file a new file with this name would collide with in a
+ * category, or 0. Same rule as the collision check (the sanitized name in
+ * the category's folder), so `Plan.PDF` finds `plan.pdf`.
+ */
+function isoft_fmf_file_for_name( string $original_name, int $category_id ): int {
+	return ISOFT_FMF_File_Api::file_for_name( $original_name, $category_id );
+}
+
+/**
+ * Replace a stored local file's content with a file from elsewhere on the
+ * server, keeping its name, path, counts and log. PHP only.
+ *
+ * The isoft_fmf_pre_attach_file veto (origin 'replace') runs on the source
+ * before storage is touched. The new content is written next to the old file
+ * and renamed over it, so a failure leaves the old file as it was. The row's
+ * hash, size and type are updated and any missing state cleared; the
+ * download is marked as updated (modified date now, the "Updated" mark).
+ * Fires isoft_fmf_file_replaced and isoft_fmf_content_changed.
+ *
+ * Refused: remote and external files, a source that is a symlink, not a
+ * regular file, or inside Foundation's storage.
+ *
+ * @param array $args {
+ *     @type string $mode          'copy' (default) or 'move' (source removed only after the row is saved).
+ *     @type string $original_name Passed to the veto. Default: basename of the source.
+ *     @type array  $context       Passed to the veto, e.g. array( 'origin_plugin' => 'sentinel' ).
+ * }
+ * @return array{file_hash:string, file_size:int, previous_hash:string}|WP_Error
+ */
+function isoft_fmf_replace_file( int $file_id, string $source_abs, array $args = array() ): array|WP_Error {
+	return ISOFT_FMF_File_Api::replace( $file_id, $source_abs, $args );
+}
+
+/**
+ * Mark a download as updated now: modified date to now, and the "Updated"
+ * mark (when the site shows it) for the next days. For extensions that
+ * change a download's content in a way Foundation does not see.
+ */
+function isoft_fmf_mark_download_updated( int $download_id ): bool {
+	return ISOFT_FMF_File_Api::mark_download_updated( $download_id );
+}
+
+/**
+ * Unix time a download's content was last replaced, or 0.
+ */
+function isoft_fmf_download_updated_at( int $download_id ): int {
+	return (int) get_post_meta( $download_id, '_isoft_fmf_updated_at', true );
+}
+
+/**
+ * Whether a download shows the "Updated" mark: the site has it turned on
+ * (Settings > Display, days greater than 0) and the download's content was
+ * replaced within that many days.
+ */
+function isoft_fmf_download_is_updated( int $download_id ): bool {
+	$days = (int) get_option( 'isoft_fmf_updated_badge_days', 0 );
+	$at   = isoft_fmf_download_updated_at( $download_id );
+	return $days > 0 && $at > 0 && ( time() - $at ) <= $days * DAY_IN_SECONDS;
+}
+
+/**
+ * Every license, in the order of the Licenses screen.
+ *
+ * @return array<int, array{id:int, title:string, slug:string, description:string, full_text:string, url:string, is_default:bool, sort_order:int}>
+ */
+function isoft_fmf_get_licenses(): array {
+	$out = array();
+	foreach ( ( new ISOFT_FMF_License_Service() )->list() as $license ) {
+		$out[] = array(
+			'id'          => (int) $license->id,
+			'title'       => (string) $license->title,
+			'slug'        => (string) $license->slug,
+			'description' => (string) ( $license->description ?? '' ),
+			'full_text'   => (string) ( $license->full_text ?? '' ),
+			'url'         => (string) ( $license->url ?? '' ),
+			'is_default'  => ! empty( $license->is_default ),
+			'sort_order'  => (int) ( $license->sort_order ?? 0 ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * A download's own fields by plain name: version, changelog, author_name,
+ * author_url, date_published, require_agree, agree_text, featured, is_hot,
+ * external_only. Null when it is not a download.
+ *
+ * @return array<string, string|bool>|null
+ */
+function isoft_fmf_get_download_meta( int $download_id ): ?array {
+	return ISOFT_FMF_Library_Transfer::get_meta( $download_id );
+}
+
+/**
+ * Set some of a download's own fields (names as in
+ * isoft_fmf_get_download_meta()). Each value is cleaned as the edit screen
+ * cleans it; an unknown name refuses the call. One isoft_fmf_content_changed.
+ *
+ * @param array<string, mixed> $values Plain name => value.
+ * @return array<string, string|bool>|WP_Error The fields after the change.
+ */
+function isoft_fmf_set_download_meta( int $download_id, array $values ): array|WP_Error {
+	return ISOFT_FMF_Library_Transfer::set_meta( $download_id, $values );
+}
+
+/**
+ * Download log rows in ID order, every column, for moving a library.
+ *
+ * @param int $after_id Rows with an ID greater than this.
+ * @param int $limit    1 to 5000, default 500.
+ * @return array<int, array<string, int|string|null>>
+ */
+function isoft_fmf_export_log( int $after_id = 0, int $limit = 500 ): array {
+	return ISOFT_FMF_Library_Transfer::export_log( $after_id, $limit );
+}
+
+/**
+ * Daily statistics rows, ordered by download then day, after a position.
+ *
+ * @param int    $after_download_id Start after this download...
+ * @param string $after_date        ...and, within it, after this day (Y-m-d).
+ * @param int    $limit             1 to 5000, default 500.
+ * @return array<int, array{download_id:int, log_date:string, count:int}>
+ */
+function isoft_fmf_export_daily( int $after_download_id = 0, string $after_date = '', int $limit = 500 ): array {
+	return ISOFT_FMF_Library_Transfer::export_daily( $after_download_id, $after_date, $limit );
+}
+
+/**
+ * Insert download log rows from another site, already re-keyed to this one.
+ * No hooks, no counters, no daily rows. Each row needs an idempotency_key; a
+ * key already stored for its file is skipped, so a re-run adds nothing twice.
+ * Personal fields are kept only when this site has detailed logging on.
+ * Refused when this site's download log is off.
+ *
+ * @param array<int, array<string, mixed>> $rows download_id, file_id (0: a ZIP bundle), downloaded_at
+ *                                               (Y-m-d H:i:s, site time), idempotency_key; optional user_id,
+ *                                               user_login, license_id_at_download, ip_address, user_agent, referer.
+ * @return array{inserted:int, skipped:int, invalid:int}|WP_Error
+ */
+function isoft_fmf_import_log_rows( array $rows ): array|WP_Error {
+	return ISOFT_FMF_Library_Transfer::import_log_rows( $rows );
+}
+
+/**
+ * Add daily statistics rows, for days whose log the source no longer has.
+ * Adds to a day's count, or with $replace sets it.
+ *
+ * @param array<int, array{download_id:int, log_date:string, count:int}> $rows
+ * @return array{written:int, invalid:int}
+ */
+function isoft_fmf_import_daily_rows( array $rows, bool $replace = false ): array {
+	return ISOFT_FMF_Library_Transfer::import_daily_rows( $rows, $replace );
+}
+
+/**
+ * Recount the daily statistics of some downloads from their log rows. Days
+ * without log rows are left as they are.
+ *
+ * @param int[] $download_ids Download post IDs.
+ * @return int How many downloads were recounted.
+ */
+function isoft_fmf_rebuild_daily( array $download_ids ): int {
+	return ISOFT_FMF_Library_Transfer::rebuild_daily( $download_ids );
 }
 
 /**
@@ -910,6 +1103,15 @@ function isoft_fmf_features(): array {
 		'download_license',
 		'public_remote_file',
 		'remote_416',
+		'file_info',
+		'replace_file',
+		'library_read',
+		'library_write',
+		'download_meta',
+		'log_transfer',
+		'privacy_tools',
+		'updated_mark',
+		'clean_links',
 	);
 
 	/**
@@ -963,7 +1165,10 @@ function isoft_fmf_category_is_pending( int $term_id ): bool {
  * with the same name in the same place is refused: `term_exists`, with the
  * existing term ID as the error data.
  *
- * @param array{name:string, parent?:int, slug?:string, description?:string, access_role?:string, license_id?:int, pending?:bool} $args
+ * `icon` takes the same values as the category screen (URL, dashicon class,
+ * shortcode); `sort_order` is the category's position among its siblings.
+ *
+ * @param array{name:string, parent?:int, slug?:string, description?:string, access_role?:string, license_id?:int, pending?:bool, icon?:string, sort_order?:int} $args
  * @return array{term_id:int, slug:string, path:string}|WP_Error
  */
 function isoft_fmf_create_category( array $args ): array|WP_Error {
@@ -1015,6 +1220,13 @@ function isoft_fmf_create_category( array $args ): array|WP_Error {
 	}
 	if ( 0 !== $license_id ) {
 		update_term_meta( $term_id, '_isoft_fmf_cat_license_id', $license_id );
+	}
+	$icon = sanitize_text_field( (string) ( $args['icon'] ?? '' ) );
+	if ( '' !== $icon ) {
+		update_term_meta( $term_id, '_isoft_fmf_cat_icon', $icon );
+	}
+	if ( isset( $args['sort_order'] ) ) {
+		update_term_meta( $term_id, '_isoft_fmf_cat_sort_order', absint( $args['sort_order'] ) );
 	}
 
 	return array(
@@ -1124,9 +1336,10 @@ function isoft_fmf_set_download_license( int $download_id, int $license_id ): in
  * Add an external link to a download: a file row that sends the visitor to
  * `$url` when they click Download, counted like any download. Only http and
  * https addresses are accepted. `$args`: `title` (default the address),
- * `is_mirror`, `sort_order`.
+ * `is_mirror`, `sort_order`, `created_at` (`Y-m-d H:i:s`, site time; not in
+ * the future).
  *
- * @param array{title?:string, is_mirror?:bool, sort_order?:int} $args
+ * @param array{title?:string, is_mirror?:bool, sort_order?:int, created_at?:string} $args
  */
 function isoft_fmf_add_external_link( int $download_id, string $url, array $args = array() ): int|WP_Error {
 	if ( 'isoft_fmf_file' !== get_post_type( $download_id ) ) {
@@ -1137,6 +1350,11 @@ function isoft_fmf_add_external_link( int $download_id, string $url, array $args
 		return new WP_Error( 'isoft_fmf_invalid_link', __( 'An external link needs an http or https address.', 'isoft-fm-foundation' ) );
 	}
 
+	$created_at = ISOFT_FMF_Files_Service::clean_created_at( $args['created_at'] ?? null );
+	if ( is_wp_error( $created_at ) ) {
+		return $created_at;
+	}
+
 	$title   = sanitize_text_field( (string) ( $args['title'] ?? '' ) );
 	$file_id = ( new ISOFT_FMF_File_Manager() )->add_external_link(
 		$download_id,
@@ -1145,6 +1363,7 @@ function isoft_fmf_add_external_link( int $download_id, string $url, array $args
 			'title'      => '' !== $title ? $title : $url,
 			'is_mirror'  => empty( $args['is_mirror'] ) ? 0 : 1,
 			'sort_order' => absint( $args['sort_order'] ?? 0 ),
+			'created_at' => $created_at,
 		)
 	);
 	if ( ! $file_id ) {
@@ -1644,11 +1863,34 @@ function isoft_fmf_get_download_url( int $file_id, int $download_id = 0 ): strin
 		$download_id = $file ? (int) $file->download_id : 0;
 	}
 
-	$args = array( 'isoft_fmf_download' => $file_id );
+	$args = array();
 	if ( isoft_fmf_download_requires_nonce( $download_id ) ) {
 		$args['nonce'] = wp_create_nonce( 'isoft_fmf_download_' . $file_id );
 	}
-	return add_query_arg( $args, home_url( '/' ) );
+	if ( isoft_fmf_clean_links_enabled() ) {
+		$file = ( new ISOFT_FMF_File_Manager() )->get_file( $file_id );
+		$name = $file ? (string) ( $file->file_name ?: sanitize_title( (string) $file->title ) ) : '';
+		$path = isoft_fmf_clean_links_base() . '/' . $file_id . '/' . rawurlencode( '' !== $name ? $name : 'file' );
+		return add_query_arg( $args, home_url( '/' . $path ) );
+	}
+	return add_query_arg( array( 'isoft_fmf_download' => $file_id ) + $args, home_url( '/' ) );
+}
+
+/**
+ * Whether download and ZIP links are written without a query string
+ * (Settings > Advanced). Needs pretty permalinks; with plain ones the classic
+ * links stay.
+ */
+function isoft_fmf_clean_links_enabled(): bool {
+	return (bool) get_option( 'isoft_fmf_clean_links', 0 ) && '' !== (string) get_option( 'permalink_structure' );
+}
+
+/**
+ * First path segment of links without a query string; default `file`.
+ */
+function isoft_fmf_clean_links_base(): string {
+	$base = sanitize_title( (string) get_option( 'isoft_fmf_clean_links_base', '' ) );
+	return '' !== $base ? $base : 'file';
 }
 
 /**
@@ -1744,11 +1986,16 @@ function isoft_fmf_bundle_limit_note( array $files ): string {
  * links are on and the download is public (see isoft_fmf_download_requires_nonce()).
  */
 function isoft_fmf_get_bundle_url( int $download_id ): string {
-	$args = array( 'isoft_fmf_bundle' => $download_id );
+	$args = array();
 	if ( isoft_fmf_download_requires_nonce( $download_id ) ) {
 		$args['nonce'] = wp_create_nonce( 'isoft_fmf_bundle_' . $download_id );
 	}
-	return add_query_arg( $args, home_url( '/' ) );
+	if ( isoft_fmf_clean_links_enabled() ) {
+		$slug = (string) get_post_field( 'post_name', $download_id );
+		$path = isoft_fmf_clean_links_base() . '/zip/' . $download_id . '/' . rawurlencode( ( '' !== $slug ? $slug : 'download-' . $download_id ) . '.zip' );
+		return add_query_arg( $args, home_url( '/' . $path ) );
+	}
+	return add_query_arg( array( 'isoft_fmf_bundle' => $download_id ) + $args, home_url( '/' ) );
 }
 
 /**
