@@ -18,7 +18,9 @@ class LibraryTransferTest extends WP_UnitTestCase {
 		$wpdb->query( "DELETE FROM {$wpdb->prefix}isoft_fmf_download_log" );
 		$wpdb->query( "DELETE FROM {$wpdb->prefix}isoft_fmf_download_daily" );
 		update_option( 'isoft_fmf_enable_logging', 1 );
+		isoft_fmf_get_settings( true );
 		update_option( 'isoft_fmf_enable_detailed_logging', 0 );
+		isoft_fmf_get_settings( true );
 
 		$cat               = isoft_fmf_create_category( array( 'name' => 'Lib ' . wp_generate_password( 6, false ) ) );
 		$this->category_id = $cat['term_id'];
@@ -40,6 +42,8 @@ class LibraryTransferTest extends WP_UnitTestCase {
 			}
 		}
 		delete_option( 'isoft_fmf_enable_detailed_logging' );
+		update_option( 'isoft_fmf_enable_logging', 1 );
+		isoft_fmf_get_settings( true );
 		parent::tear_down();
 	}
 
@@ -199,6 +203,7 @@ class LibraryTransferTest extends WP_UnitTestCase {
 		);
 		isoft_fmf_import_log_rows( array( $this->row( 'p:1', '2024-01-01 00:00:00', $extra ) ) );
 		update_option( 'isoft_fmf_enable_detailed_logging', 1 );
+		isoft_fmf_get_settings( true );
 		isoft_fmf_import_log_rows( array( $this->row( 'p:2', '2024-01-01 00:00:00', $extra ) ) );
 
 		$log = isoft_fmf_export_log( 0, 10 );
@@ -209,6 +214,7 @@ class LibraryTransferTest extends WP_UnitTestCase {
 
 	public function test_import_is_refused_when_the_log_is_off(): void {
 		update_option( 'isoft_fmf_enable_logging', 0 );
+		isoft_fmf_get_settings( true );
 
 		$this->assertWPError( isoft_fmf_import_log_rows( array( $this->row( 'off:1' ) ) ) );
 	}
@@ -270,6 +276,7 @@ class LibraryTransferTest extends WP_UnitTestCase {
 
 	public function test_a_persons_rows_are_exported_and_erased_but_stay_counted(): void {
 		update_option( 'isoft_fmf_enable_detailed_logging', 1 );
+		isoft_fmf_get_settings( true );
 		$user = self::factory()->user->create( array( 'user_email' => 'person@example.org' ) );
 		isoft_fmf_import_log_rows(
 			array(
