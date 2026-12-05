@@ -308,4 +308,22 @@ class IntegrityTest extends WP_UnitTestCase {
 		$this->integrity->run_scheduled_check();
 		$this->assertSame( 'draft', get_post_status( $manual ) );
 	}
+
+	public function test_hash_relink_skips_an_identical_file_owned_by_another_record(): void {
+		$mine  = $this->make_local_file( 'mine.pdf', 'same content' );
+		$other = $this->make_local_file( 'other.pdf', 'same content' );
+		unlink( $this->category_dir . '/mine.pdf' );
+
+		$this->assertFalse( $this->integrity->try_relink_by_hash( $this->get_row( $mine ) ) );
+		$this->assertStringEndsWith( '/mine.pdf', $this->get_row( $mine )->file_path );
+		$this->assertStringEndsWith( '/other.pdf', $this->get_row( $other )->file_path );
+	}
+
+	public function test_hash_relink_still_finds_a_renamed_file_nobody_owns(): void {
+		$mine = $this->make_local_file( 'old-name.pdf', 'renamed content' );
+		rename( $this->category_dir . '/old-name.pdf', $this->category_dir . '/new-name.pdf' );
+
+		$this->assertTrue( $this->integrity->try_relink_by_hash( $this->get_row( $mine ) ) );
+		$this->assertStringEndsWith( '/new-name.pdf', $this->get_row( $mine )->file_path );
+	}
 }

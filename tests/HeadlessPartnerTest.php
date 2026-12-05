@@ -294,6 +294,30 @@ class HeadlessPartnerTest extends WP_UnitTestCase {
 		$this->assertContains( array( 'category', $cat ), $this->events );
 	}
 
+	public function test_a_category_save_with_its_settings_announces_once(): void {
+		// The edit screen writes Foundation term meta on edited_/created_<taxonomy>.
+		$write_settings = static function ( $term_id ): void {
+			update_term_meta( $term_id, '_isoft_fmf_cat_icon', 'dashicons-book' );
+			update_term_meta( $term_id, '_isoft_fmf_cat_sort_order', 3 );
+			update_term_meta( $term_id, '_isoft_fmf_cat_access_role', 'subscriber' );
+			update_term_meta( $term_id, '_isoft_fmf_cat_license_id', 0 );
+		};
+		add_action( 'created_isoft_fmf_category', $write_settings );
+		add_action( 'edited_isoft_fmf_category', $write_settings );
+		$this->listen();
+
+		$cat = (int) wp_insert_term( 'Once ' . wp_generate_password( 5, false ), 'isoft_fmf_category' )['term_id'];
+		$this->assertSame( array( array( 'category', $cat ) ), $this->events, 'create' );
+
+		$this->events = array();
+		wp_update_term( $cat, 'isoft_fmf_category', array( 'description' => 'Changed' ) );
+		$this->assertSame( array( array( 'category', $cat ) ), $this->events, 'edit' );
+
+		$this->events = array();
+		update_term_meta( $cat, '_isoft_fmf_cat_icon', 'dashicons-media-document' );
+		$this->assertSame( array( array( 'category', $cat ) ), $this->events, 'meta outside a save still counts' );
+	}
+
 	public function test_other_post_types_and_taxonomies_are_ignored(): void {
 		$this->listen();
 

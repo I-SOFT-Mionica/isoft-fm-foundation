@@ -7,6 +7,8 @@ class ISOFT_FMF_Download_Handler {
 		add_filter( 'query_vars', array( $this, 'add_query_var' ) );
 		add_action( 'init', array( self::class, 'add_clean_link_rules' ) );
 		add_filter( 'redirect_canonical', array( self::class, 'keep_download_url' ) );
+		add_action( 'update_option_isoft_fmf_clean_links_base', array( self::class, 'remember_old_base' ), 10, 2 );
+		add_action( 'add_option_isoft_fmf_clean_links_base', array( self::class, 'remember_first_base' ), 10, 2 );
 		add_action( 'template_redirect', array( $this, 'handle' ) );
 	}
 
@@ -14,14 +16,58 @@ class ISOFT_FMF_Download_Handler {
 	 * Rewrite rules for links without a query string (Settings > Advanced):
 	 * /<base>/<file id>/<name> and /<base>/zip/<download id>/<name>. They set
 	 * the same query vars as the classic links, so every gate runs unchanged.
+	 * Bases used before keep answering, so links already shared survive a
+	 * change of the first part.
 	 */
 	public static function add_clean_link_rules(): void {
 		if ( ! isoft_fmf_clean_links_enabled() ) {
 			return;
 		}
-		$base = preg_quote( isoft_fmf_clean_links_base(), '#' );
-		add_rewrite_rule( '^' . $base . '/zip/([0-9]+)/[^/]+/?$', 'index.php?isoft_fmf_bundle=$matches[1]', 'top' );
-		add_rewrite_rule( '^' . $base . '/([0-9]+)/[^/]+/?$', 'index.php?isoft_fmf_download=$matches[1]', 'top' );
+		$bases = array_unique( array_merge( array( isoft_fmf_clean_links_base() ), self::old_bases() ) );
+		foreach ( $bases as $base ) {
+			$base = preg_quote( $base, '#' );
+			add_rewrite_rule( '^' . $base . '/zip/([0-9]+)/[^/]+/?$', 'index.php?isoft_fmf_bundle=$matches[1]', 'top' );
+			add_rewrite_rule( '^' . $base . '/([0-9]+)/[^/]+/?$', 'index.php?isoft_fmf_download=$matches[1]', 'top' );
+		}
+	}
+
+	/** At most this many earlier bases keep answering. */
+	private const OLD_BASES_KEPT = 5;
+
+	/**
+	 * Earlier first parts of clean links, newest last.
+	 *
+	 * @return string[]
+	 */
+	public static function old_bases(): array {
+		$bases = get_option( 'isoft_fmf_clean_links_old_bases', array() );
+		return is_array( $bases ) ? array_values( array_filter( array_map( 'sanitize_title', $bases ) ) ) : array();
+	}
+
+	/**
+	 * @param mixed $old_value Previous base ('' meant the default).
+	 * @param mixed $value     New base.
+	 */
+	public static function remember_old_base( $old_value, $value ): void {
+		$old  = sanitize_title( (string) $old_value );
+		$old  = '' !== $old ? $old : 'file';
+		$new  = sanitize_title( (string) $value );
+		$new  = '' !== $new ? $new : 'file';
+		$kept = array_values( array_diff( self::old_bases(), array( $old, $new ) ) );
+		if ( $old !== $new ) {
+			$kept[] = $old;
+		}
+		update_option( 'isoft_fmf_clean_links_old_bases', array_slice( $kept, -self::OLD_BASES_KEPT ), false );
+	}
+
+	/**
+	 * The first time a base is saved, the one before it was the default.
+	 *
+	 * @param string $option Option name.
+	 * @param mixed  $value  New base.
+	 */
+	public static function remember_first_base( $option, $value ): void {
+		self::remember_old_base( '', $value );
 	}
 
 	/**

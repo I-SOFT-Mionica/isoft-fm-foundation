@@ -1112,6 +1112,7 @@ function isoft_fmf_features(): array {
 		'privacy_tools',
 		'updated_mark',
 		'clean_links',
+		'access_info',
 	);
 
 	/**
@@ -1330,6 +1331,46 @@ function isoft_fmf_set_download_license( int $download_id, int $license_id ): in
 	isoft_fmf_content_changed( 'download', $download_id );
 
 	return $effective;
+}
+
+/**
+ * A download's access role and license: its own choice and what it resolves
+ * to. `access_role` is a role slug or `inherit`; `license_id` is a license
+ * ID, -1 (follow the category) or 0 (none; also a license never set).
+ *
+ * @return array{access_role: string, license_id: int, effective_access_role: string, effective_license_id: int}|null
+ *         Null when there is no such download.
+ */
+function isoft_fmf_get_download_access( int $download_id ): ?array {
+	if ( 'isoft_fmf_file' !== get_post_type( $download_id ) ) {
+		return null;
+	}
+	$role = (string) get_post_meta( $download_id, '_isoft_fmf_access_role', true );
+
+	return array(
+		'access_role'           => '' !== $role ? $role : 'inherit',
+		'license_id'            => (int) get_post_meta( $download_id, '_isoft_fmf_license_id', true ),
+		'effective_access_role' => ( new ISOFT_FMF_Access_Control() )->effective_role_for( $download_id ),
+		'effective_license_id'  => ( new ISOFT_FMF_License_Resolver() )->effective_license_for( $download_id ),
+	);
+}
+
+/**
+ * A category's own access role ('' = none of its own, downloads fall back
+ * to the site default) and license (0 = none).
+ *
+ * @return array{access_role: string, license_id: int}|null Null when there is no such category.
+ */
+function isoft_fmf_get_category_access( int $term_id ): ?array {
+	$term = get_term( $term_id, 'isoft_fmf_category' );
+	if ( ! $term instanceof WP_Term ) {
+		return null;
+	}
+
+	return array(
+		'access_role' => (string) get_term_meta( $term_id, '_isoft_fmf_cat_access_role', true ),
+		'license_id'  => (int) get_term_meta( $term_id, '_isoft_fmf_cat_license_id', true ),
+	);
 }
 
 /**

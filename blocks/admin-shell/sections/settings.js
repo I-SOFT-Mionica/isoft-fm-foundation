@@ -320,7 +320,7 @@ const TAB_SCHEMAS = {
 			label:       __( 'First part of those links', 'isoft-fm-foundation' ),
 			type:        'text',
 			placeholder: 'file',
-			help:        __( 'For example preuzmi gives /preuzmi/12/report.pdf. Must not be a page, category or archive address already in use. Empty = file.', 'isoft-fm-foundation' ),
+			help:        __( 'For example preuzmi gives /preuzmi/12/report.pdf. Must not be a page, category or archive address already in use. Empty = file. Links shared under an earlier first part keep working.', 'isoft-fm-foundation' ),
 			default:     '',
 		},
 		{

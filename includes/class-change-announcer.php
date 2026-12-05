@@ -7,6 +7,9 @@
  * deleted (including their Foundation term meta), and category or tag
  * assignments.
  *
+ * A category or tag save announces once, after its Foundation term meta
+ * has been written (saved_term), not once per meta row.
+ *
  * Events can repeat within one request (saving a download also sets its
  * terms); listeners should be idempotent. Bulk work can still be wrapped in
  * isoft_fmf_suspend_content_changed() / isoft_fmf_resume_content_changed().
@@ -20,15 +23,25 @@ class ISOFT_FMF_Change_Announcer {
 		'isoft_fmf_tag'      => 'tag',
 	);
 
+	/**
+	 * Terms between create_term/edit_term and saved_term: their meta writes
+	 * are part of the save and do not announce on their own.
+	 *
+	 * @var array<int, true>
+	 */
+	private array $saving = array();
+
 	public function register_hooks(): void {
 		add_action( 'save_post_isoft_fmf_file', array( $this, 'on_download_saved' ), 20, 2 );
 		// Meta from the block editor lands after save_post: announce again.
 		add_action( 'rest_after_insert_isoft_fmf_file', array( $this, 'on_rest_saved' ), 20, 1 );
 		add_action( 'deleted_post', array( $this, 'on_post_deleted' ), 10, 2 );
 		add_action( 'set_object_terms', array( $this, 'on_terms_assigned' ), 20, 4 );
-		foreach ( array( 'created_term', 'edited_term', 'delete_term' ) as $hook ) {
-			add_action( $hook, array( $this, 'on_term_changed' ), 20, 3 );
+		foreach ( array( 'create_term', 'edit_term' ) as $hook ) {
+			add_action( $hook, array( $this, 'on_term_saving' ), 10, 3 );
 		}
+		add_action( 'saved_term', array( $this, 'on_term_saved' ), 20, 3 );
+		add_action( 'delete_term', array( $this, 'on_term_changed' ), 20, 3 );
 		foreach ( array( 'added_term_meta', 'updated_term_meta', 'deleted_term_meta' ) as $hook ) {
 			add_action( $hook, array( $this, 'on_term_meta_changed' ), 20, 3 );
 		}
@@ -83,6 +96,27 @@ class ISOFT_FMF_Change_Announcer {
 	}
 
 	/**
+	 * @param int    $term_id  Term ID.
+	 * @param int    $tt_id    Term taxonomy ID.
+	 * @param string $taxonomy Taxonomy.
+	 */
+	public function on_term_saving( $term_id, $tt_id, $taxonomy ): void {
+		if ( isset( self::TAXONOMIES[ $taxonomy ] ) ) {
+			$this->saving[ (int) $term_id ] = true;
+		}
+	}
+
+	/**
+	 * @param int    $term_id  Term ID.
+	 * @param int    $tt_id    Term taxonomy ID.
+	 * @param string $taxonomy Taxonomy.
+	 */
+	public function on_term_saved( $term_id, $tt_id, $taxonomy ): void {
+		unset( $this->saving[ (int) $term_id ] );
+		$this->on_term_changed( $term_id, $tt_id, $taxonomy );
+	}
+
+	/**
 	 * Foundation's category settings (icon, order, access role) live in term
 	 * meta and change without edited_term. The pending flag announces itself.
 	 *
@@ -91,7 +125,7 @@ class ISOFT_FMF_Change_Announcer {
 	 * @param string    $meta_key  Meta key.
 	 */
 	public function on_term_meta_changed( $meta_ids, $term_id, $meta_key ): void {
-		if ( ! is_string( $meta_key ) || ! str_starts_with( $meta_key, '_isoft_fmf_' ) || ISOFT_FMF_Category_Pending::META === $meta_key ) {
+		if ( isset( $this->saving[ (int) $term_id ] ) || ! is_string( $meta_key ) || ! str_starts_with( $meta_key, '_isoft_fmf_' ) || ISOFT_FMF_Category_Pending::META === $meta_key ) {
 			return;
 		}
 		$term = get_term( (int) $term_id );

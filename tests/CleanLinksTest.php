@@ -41,7 +41,7 @@ class CleanLinksTest extends WP_UnitTestCase {
 				@unlink( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.unlink_unlink -- Test cleanup.
 			}
 		}
-		foreach ( array( 'isoft_fmf_clean_links', 'isoft_fmf_clean_links_base', 'isoft_fmf_cache_friendly_links' ) as $option ) {
+		foreach ( array( 'isoft_fmf_clean_links', 'isoft_fmf_clean_links_base', 'isoft_fmf_clean_links_old_bases', 'isoft_fmf_cache_friendly_links' ) as $option ) {
 			delete_option( $option );
 		}
 		parent::tear_down();
@@ -89,6 +89,54 @@ class CleanLinksTest extends WP_UnitTestCase {
 
 		$this->go_to( home_url( '/file/zip/' . $this->download_id . '/annual-report.zip' ) );
 		$this->assertSame( (string) $this->download_id, (string) get_query_var( 'isoft_fmf_bundle' ) );
+	}
+
+	public function test_links_shared_under_an_earlier_base_keep_working(): void {
+		update_option( 'isoft_fmf_clean_links', 1 );
+		update_option( 'isoft_fmf_clean_links_base', 'preuzmi' );
+		update_option( 'isoft_fmf_clean_links_base', 'dokumenti' );
+
+		$this->assertSame( array( 'file', 'preuzmi' ), ISOFT_FMF_Download_Handler::old_bases() );
+
+		ISOFT_FMF_Download_Handler::add_clean_link_rules();
+		flush_rewrite_rules( false );
+		foreach ( array( 'file', 'preuzmi', 'dokumenti' ) as $base ) {
+			$this->go_to( home_url( '/' . $base . '/' . $this->file_id . '/report.txt' ) );
+			$this->assertSame( (string) $this->file_id, (string) get_query_var( 'isoft_fmf_download' ), $base );
+		}
+
+		update_option( 'isoft_fmf_clean_links_base', 'preuzmi' );
+		$this->assertSame( array( 'file', 'dokumenti' ), ISOFT_FMF_Download_Handler::old_bases(), 'the current base is not listed as old' );
+	}
+
+	public function test_only_the_last_five_earlier_bases_are_kept(): void {
+		foreach ( array( 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7' ) as $base ) {
+			update_option( 'isoft_fmf_clean_links_base', $base );
+		}
+
+		$this->assertSame( array( 'a2', 'a3', 'a4', 'a5', 'a6' ), ISOFT_FMF_Download_Handler::old_bases() );
+	}
+
+	public function test_access_and_license_are_readable_without_meta_keys(): void {
+		update_term_meta( $this->category_id, '_isoft_fmf_cat_access_role', 'subscriber' );
+
+		$this->assertSame(
+			array(
+				'access_role' => 'subscriber',
+				'license_id'  => 0,
+			),
+			isoft_fmf_get_category_access( $this->category_id )
+		);
+		$this->assertNull( isoft_fmf_get_category_access( 999999 ) );
+
+		isoft_fmf_set_download_license( $this->download_id, ISOFT_FMF_License_Resolver::INHERIT );
+		$access = isoft_fmf_get_download_access( $this->download_id );
+		$this->assertSame( 'public', $access['access_role'] );
+		$this->assertSame( -1, $access['license_id'] );
+		$this->assertSame( 'public', $access['effective_access_role'] );
+		$this->assertSame( 0, $access['effective_license_id'] );
+		$this->assertNull( isoft_fmf_get_download_access( 999999 ) );
+		$this->assertTrue( isoft_fmf_has_feature( 'access_info' ) );
 	}
 
 	public function test_the_zip_cache_notices_a_renamed_or_replaced_file(): void {

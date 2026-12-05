@@ -24,7 +24,7 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 
 **Personal data requests, covered.** The download log now takes part in WordPress's own personal data export and erasure. Erasing removes who downloaded, while the downloads stay counted.
 
-**Links that pass strict firewalls.** Download links can drop the question mark, as /file/12/report.pdf, for sites behind proxies and firewalls that filter query strings. Off until you turn it on.
+**Links that pass strict firewalls.** Download links can drop the question mark, as /file/12/report.pdf, for sites behind proxies and firewalls that filter query strings. Off until you turn it on, and links you already shared keep working if you later change their first part.
 
 **ZIP downloads that keep up.** A saved "Download all" ZIP is rebuilt when a file in it is renamed or replaced, and when its category is renamed.
 
@@ -337,6 +337,8 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 * **Fixed:** a cached "Download all" ZIP kept old file names after a rename, and a replacement that kept the old file date went unnoticed.
 * **Fixed:** renaming a category now tells static builds and caches that its downloads' files moved.
 * **Fixed:** replacing a missing file from Broken Links no longer removes the old file before the new one is in place.
+* **Fixed:** the file check could reconnect a missing file to an identical copy that belongs to another download.
+* **Fixed:** saving a category now notifies caches and static builds once instead of several times.
 
 = 0.19.5 =
 
