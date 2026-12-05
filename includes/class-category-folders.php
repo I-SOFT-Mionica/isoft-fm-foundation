@@ -230,6 +230,14 @@ class ISOFT_FMF_Category_Folders {
 		$old_prefix = "{$old_rel}/";
 		$new_prefix = "{$new_rel}/";
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Which downloads the rename touches, read before the paths change.
+		$moved = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT download_id FROM {$wpdb->prefix}isoft_fmf_files WHERE file_path LIKE %s",
+				$wpdb->esc_like( $old_prefix ) . '%'
+			)
+		);
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk path rewrite on custom isoft_fmf_files table after folder rename; cache flushed below.
 		$wpdb->query(
 			$wpdb->prepare(
@@ -245,6 +253,17 @@ class ISOFT_FMF_Category_Folders {
 		// Bulk update touched an unknown number of rows across multiple downloads — flush
 		// the whole cache group so every download_id key is re-read on next hit.
 		wp_cache_flush_group( ISOFT_FMF_File_Manager::CACHE_GROUP );
+
+		/*
+		 * Every download whose files moved (in this category and below it):
+		 * its cached ZIP is dropped and the change announced, so static builds
+		 * and caches pick up the new paths.
+		 */
+		$bundles = new ISOFT_FMF_Bundle_Handler();
+		foreach ( array_map( 'intval', (array) $moved ) as $download_id ) {
+			$bundles->delete_cache_for_post( $download_id );
+			isoft_fmf_content_changed( 'download', $download_id );
+		}
 
 		do_action( 'isoft_fmf_category_folder_renamed', $term_id, $old_rel, $new_rel );
 	}

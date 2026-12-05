@@ -39,6 +39,7 @@ $role_label        = isoft_fmf_access_role_label( $access_role );
 $effective_license = ( new ISOFT_FMF_License_Resolver() )->effective_license_row_for( $post->ID );
 // HOT = set by nightly cron at 01:00 (top 10 downloads last 7 days), stored in post meta.
 $is_hot     = (bool) get_post_meta( $post->ID, '_isoft_fmf_is_hot', true );
+$is_updated = isoft_fmf_download_is_updated( $post->ID );
 $agree_text = $agreement['text'] ?? '';
 $btn_text   = $settings['default_button_text'] ?: __( 'Download', 'isoft-fm-foundation' );
 
@@ -136,6 +137,9 @@ $use_summary  = $is_multi && ! $expand_files;
 				<a href="<?php echo esc_url( get_permalink( $post->ID ) ); ?>"><?php echo esc_html( get_the_title( $post->ID ) ); ?></a>
 				<?php if ( $is_hot ) : ?>
 					<span class="isoft-fmf-badge isoft-fmf-badge--hot">HOT</span>
+				<?php endif; ?>
+				<?php if ( $is_updated ) : ?>
+					<span class="isoft-fmf-badge isoft-fmf-badge--updated"><?php esc_html_e( 'Updated', 'isoft-fm-foundation' ); ?></span>
 				<?php endif; ?>
 			</div>
 
@@ -247,6 +251,9 @@ $use_summary  = $is_multi && ! $expand_files;
 					<a href="<?php echo esc_url( get_permalink( $post->ID ) ); ?>"><?php echo esc_html( get_the_title( $post->ID ) ); ?></a>
 					<?php if ( $is_hot ) : ?>
 						<span class="isoft-fmf-badge isoft-fmf-badge--hot">HOT</span>
+					<?php endif; ?>
+					<?php if ( $is_updated ) : ?>
+						<span class="isoft-fmf-badge isoft-fmf-badge--updated"><?php esc_html_e( 'Updated', 'isoft-fm-foundation' ); ?></span>
 					<?php endif; ?>
 				<?php endif; ?>
 			</div>

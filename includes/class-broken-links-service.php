@@ -511,15 +511,20 @@ class ISOFT_FMF_Broken_Links_Service {
 		if ( isset( $upload['error'] ) ) {
 			return new WP_Error( 'isoft_fmf_handle_upload', $upload['error'], array( 'status' => 500 ) );
 		}
-		if ( file_exists( $target_abs ) ) {
-			wp_delete_file( $target_abs );
-		}
-		if ( ! self::wp_fs()->move( $upload['file'], $target_abs, true ) ) {
+		// Written next to the old file and renamed over it: a failure leaves
+		// the old file (if any) in place.
+		if ( is_link( $target_abs ) ) {
+			wp_delete_file( $upload['file'] );
 			return new WP_Error(
 				'isoft_fmf_move_failed',
 				__( 'Failed to write the uploaded file to the expected path.', 'isoft-fm-foundation' ),
 				array( 'status' => 500 )
 			);
+		}
+		$written = ISOFT_FMF_File_Api::write_over( $upload['file'], $target_abs, true );
+		if ( is_wp_error( $written ) ) {
+			wp_delete_file( $upload['file'] );
+			return $written;
 		}
 
 		$new_hash = hash_file( 'sha256', $target_abs ) ?: '';
@@ -630,7 +635,7 @@ class ISOFT_FMF_Broken_Links_Service {
 		return $term instanceof WP_Term ? $term : null;
 	}
 
-	private static function refresh_inode( int $file_id, string $abs_path ): void {
+	public static function refresh_inode( int $file_id, string $abs_path ): void {
 		if ( ! (bool) get_option( 'isoft_fmf_integrity_use_inode', 1 ) ) {
 			return;
 		}
@@ -655,7 +660,7 @@ class ISOFT_FMF_Broken_Links_Service {
 	 * auto-unpublished by our daily scan AND there are no more broken files
 	 * on it, re-publish.
 	 */
-	private static function mark_healthy( int $file_id, int $download_id ): void {
+	public static function mark_healthy( int $file_id, int $download_id ): void {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table; cache invalidated below.
 		$wpdb->update(

@@ -73,15 +73,20 @@ class ISOFT_FMF_Files_Service {
 		if ( is_wp_error( $name ) ) {
 			return $name;
 		}
+		$created_at = self::clean_created_at( $args['created_at'] ?? null );
+		if ( is_wp_error( $created_at ) ) {
+			return $created_at;
+		}
 
 		$title   = sanitize_text_field( (string) ( $args['title'] ?? '' ) );
 		$file_id = $this->files->add_remote_file(
 			$download_id,
 			array(
-				'title'     => '' !== $title ? $title : isoft_fmf_autofill_title( pathinfo( $name, PATHINFO_FILENAME ) ),
-				'file_name' => $name,
-				'file_size' => absint( $args['file_size'] ?? 0 ),
-				'file_mime' => sanitize_mime_type( (string) ( $args['file_mime'] ?? '' ) ),
+				'title'      => '' !== $title ? $title : isoft_fmf_autofill_title( pathinfo( $name, PATHINFO_FILENAME ) ),
+				'file_name'  => $name,
+				'file_size'  => absint( $args['file_size'] ?? 0 ),
+				'file_mime'  => sanitize_mime_type( (string) ( $args['file_mime'] ?? '' ) ),
+				'created_at' => $created_at,
 			)
 		);
 		return false === $file_id
@@ -338,6 +343,10 @@ class ISOFT_FMF_Files_Service {
 		if ( ! in_array( $mode, array( 'copy', 'move', 'in_place' ), true ) ) {
 			return new WP_Error( 'isoft_fmf_bad_mode', __( 'Unknown attach mode.', 'isoft-fm-foundation' ), array( 'status' => 400 ) );
 		}
+		$created_at = self::clean_created_at( $args['created_at'] ?? null );
+		if ( is_wp_error( $created_at ) ) {
+			return $created_at;
+		}
 
 		$category_id = self::download_category_id( $download_id );
 		if ( ! $category_id ) {
@@ -425,7 +434,7 @@ class ISOFT_FMF_Files_Service {
 			if ( isoft_fmf_file_for_path( isoft_fmf_category_folder_path( $category_id ) . '/' . $slug ) ) {
 				return new WP_Error( 'isoft_fmf_already_registered', __( 'This file is already registered.', 'isoft-fm-foundation' ), array( 'status' => 409 ) );
 			}
-			return $this->register_placed_file( $download_id, $category_id, $target_abs, $slug, $title, false );
+			return $this->register_placed_file( $download_id, $category_id, $target_abs, $slug, $title, false, $created_at );
 		}
 
 		if ( isoft_fmf_filename_collision( $slug, $category_id ) ) {
@@ -440,13 +449,35 @@ class ISOFT_FMF_Files_Service {
 			);
 		}
 
-		$file_id = $this->register_placed_file( $download_id, $category_id, $target_abs, $slug, $title, true );
+		$file_id = $this->register_placed_file( $download_id, $category_id, $target_abs, $slug, $title, true, $created_at );
 
 		// Move: the source goes only once the row is saved.
 		if ( 'move' === $mode && ! is_wp_error( $file_id ) ) {
 			wp_delete_file( $source );
 		}
 		return $file_id;
+	}
+
+	/**
+	 * A caller's date for a file row (`Y-m-d H:i:s`): '' when not given, an
+	 * error when malformed or in the future, so a moved file keeps its date
+	 * or the call fails instead of silently taking today's.
+	 *
+	 * @param mixed $value Caller's value.
+	 */
+	public static function clean_created_at( $value ): string|WP_Error {
+		if ( null === $value || '' === $value ) {
+			return '';
+		}
+		$bad = new WP_Error( 'isoft_fmf_bad_date', __( 'A date must be written as YYYY-MM-DD HH:MM:SS and may not be in the future.', 'isoft-fm-foundation' ), array( 'status' => 400 ) );
+		if ( ! is_string( $value ) || 1 !== preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value ) ) {
+			return $bad;
+		}
+		$date = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $value, wp_timezone() );
+		if ( ! $date || $date->format( 'Y-m-d H:i:s' ) !== $value || $date->getTimestamp() > time() + 300 ) {
+			return $bad;
+		}
+		return $value;
 	}
 
 	/**
@@ -485,9 +516,10 @@ class ISOFT_FMF_Files_Service {
 	 * type, hash it and save the row. On failure the placed file is removed
 	 * when this call put it there.
 	 *
-	 * @param bool $remove_on_fail Delete $target_abs if the row cannot be saved.
+	 * @param bool   $remove_on_fail Delete $target_abs if the row cannot be saved.
+	 * @param string $created_at     Date the file was added (cleaned), or '' for now.
 	 */
-	private function register_placed_file( int $download_id, int $category_id, string $target_abs, string $slug, string $title, bool $remove_on_fail ): int|WP_Error {
+	private function register_placed_file( int $download_id, int $category_id, string $target_abs, string $slug, string $title, bool $remove_on_fail, string $created_at = '' ): int|WP_Error {
 		// Never trust $_FILES['type'] (browser-supplied). Prefer magic-byte detection.
 		$detected_mime = function_exists( 'mime_content_type' ) ? mime_content_type( $target_abs ) : false;
 		if ( ! $detected_mime ) {
@@ -498,12 +530,13 @@ class ISOFT_FMF_Files_Service {
 		$file_id = $this->files->add_local_file(
 			$download_id,
 			array(
-				'title'     => $title,
-				'file_name' => $slug,
-				'file_path' => isoft_fmf_category_folder_path( $category_id ) . '/' . $slug,
-				'file_size' => (int) filesize( $target_abs ),
-				'file_mime' => $detected_mime,
-				'file_hash' => hash_file( 'sha256', $target_abs ),
+				'title'      => $title,
+				'file_name'  => $slug,
+				'file_path'  => isoft_fmf_category_folder_path( $category_id ) . '/' . $slug,
+				'file_size'  => (int) filesize( $target_abs ),
+				'file_mime'  => $detected_mime,
+				'file_hash'  => hash_file( 'sha256', $target_abs ),
+				'created_at' => $created_at,
 			)
 		);
 

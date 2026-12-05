@@ -95,6 +95,7 @@ $options = array(
 	// Settings (display)
 	'isoft_fmf_default_button_text',
 	'isoft_fmf_unavailable_label',
+	'isoft_fmf_updated_badge_days',
 	'isoft_fmf_listing_layout',
 	'isoft_fmf_items_per_page',
 	'isoft_fmf_show_file_size',
@@ -116,6 +117,9 @@ $options = array(
 	'isoft_fmf_client_ip_notice_dismissed',
 	'isoft_fmf_public_api_enabled',
 	'isoft_fmf_public_api_cache_ttl',
+	'isoft_fmf_clean_links',
+	'isoft_fmf_clean_links_base',
+	'isoft_fmf_clean_links_old_bases',
 	'isoft_fmf_cache_friendly_rate_limit',
 	// Settings (files)
 	'isoft_fmf_allowed_extensions',

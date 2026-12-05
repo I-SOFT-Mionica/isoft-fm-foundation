@@ -3,7 +3,7 @@
  * Plugin Name: I-Soft File Manager: Foundation
  * Plugin URI:  https://github.com/I-SOFT-Mionica/isoft-fm-foundation
  * Description: Hierarchical file download manager — categories, multi-file entries, secure download handler, audit logging, and role-based access control.
- * Version:     0.19.5
+ * Version:     0.20.0-dev
  * Author:      I-SOFT Mionica
  * Author URI:  https://github.com/I-SOFT-Mionica
  * License:     GPL v2 or later
@@ -41,7 +41,7 @@ if ( version_compare( PHP_VERSION, '8.4', '<' ) ) {
 	return;
 }
 
-const ISOFT_FMF_VERSION = '0.19.5';
+const ISOFT_FMF_VERSION = '0.20.0-dev';
 define( 'ISOFT_FMF_PLUGIN_FILE', __FILE__ );
 define( 'ISOFT_FMF_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ISOFT_FMF_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -165,6 +165,9 @@ add_action(
 
 		// One change hook (isoft_fmf_content_changed) for builds and caches.
 		( new ISOFT_FMF_Change_Announcer() )->register_hooks();
+
+		// The download log in WordPress's personal data export and erasure.
+		( new ISOFT_FMF_Privacy() )->register_hooks();
 
 		// Site Health check that the storage folder is not web-reachable.
 		( new ISOFT_FMF_Storage_Guard() )->register_hooks();

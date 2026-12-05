@@ -12,7 +12,7 @@ class ISOFT_FMF_Post_Type {
 		add_action( 'init', array( $this, 'register' ) );
 		add_action( 'init', array( $this, 'maybe_flush_rewrite_rules' ), 999 );
 		// Changing an address slug in Settings: rebuild the rules on the next load.
-		foreach ( array( 'isoft_fmf_archive_slug', 'isoft_fmf_category_slug', 'isoft_fmf_tag_slug' ) as $option ) {
+		foreach ( array( 'isoft_fmf_archive_slug', 'isoft_fmf_category_slug', 'isoft_fmf_tag_slug', 'isoft_fmf_clean_links', 'isoft_fmf_clean_links_base' ) as $option ) {
 			add_action( "update_option_{$option}", array( __CLASS__, 'queue_rewrite_flush' ) );
 			add_action( "add_option_{$option}", array( __CLASS__, 'queue_rewrite_flush' ) );
 		}

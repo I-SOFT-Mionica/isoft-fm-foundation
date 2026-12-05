@@ -56,6 +56,7 @@ class ISOFT_FMF_Settings_Service {
 				'isoft_fmf_zip_cache_days'       => 'absint',
 				'isoft_fmf_external_link_target' => array( self::class, 'sanitize_link_target' ),
 				'isoft_fmf_unavailable_label'    => 'sanitize_text_field',
+				'isoft_fmf_updated_badge_days'   => 'absint',
 			),
 			'isoft_fmf_security'    => array(
 				'isoft_fmf_serve_method'              => 'sanitize_text_field',
@@ -74,6 +75,8 @@ class ISOFT_FMF_Settings_Service {
 				'isoft_fmf_tag_slug'                 => 'sanitize_title',
 				'isoft_fmf_public_api_enabled'       => 'absint',
 				'isoft_fmf_public_api_cache_ttl'     => 'absint',
+				'isoft_fmf_clean_links'              => 'absint',
+				'isoft_fmf_clean_links_base'         => 'sanitize_title',
 				'isoft_fmf_delete_data_on_uninstall' => 'absint',
 			),
 			'isoft_fmf_maintenance' => array(
