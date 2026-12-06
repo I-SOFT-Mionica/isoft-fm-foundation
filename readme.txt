@@ -338,6 +338,7 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 * **Fixed:** renaming a category now tells static builds and caches that its downloads' files moved.
 * **Fixed:** replacing a missing file from Broken Links no longer removes the old file before the new one is in place.
 * **Fixed:** the icon, order, access role and license chosen when adding a new category were not saved (setting them afterwards on the Edit screen worked).
+* **Fixed:** a new download now follows its category's license, the same way it follows its access role. Existing downloads keep the license they have.
 * **Fixed:** the file check could reconnect a missing file to an identical copy that belongs to another download.
 * **Fixed:** saving a category now notifies caches and static builds once instead of several times.
 

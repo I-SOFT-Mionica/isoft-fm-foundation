@@ -109,4 +109,34 @@ class DownloadLicenseApiTest extends WP_UnitTestCase {
 	public function test_the_feature_is_announced(): void {
 		$this->assertTrue( isoft_fmf_has_feature( 'download_license' ) );
 	}
+
+	public function test_a_download_opened_new_in_the_editor_inherits_the_category_license(): void {
+		// The editor creates an auto-draft when it opens a new download.
+		$new = self::factory()->post->create(
+			array(
+				'post_type'   => 'isoft_fmf_file',
+				'post_status' => 'auto-draft',
+			)
+		);
+		$this->assertSame( (string) ISOFT_FMF_License_Resolver::INHERIT, (string) get_post_meta( $new, '_isoft_fmf_license_id', true ) );
+
+		// Functions, imports and WP-CLI keep the documented default: none.
+		$made = self::factory()->post->create(
+			array(
+				'post_type'   => 'isoft_fmf_file',
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertSame( '', (string) get_post_meta( $made, '_isoft_fmf_license_id', true ) );
+
+		// An author who picks None keeps None on later saves.
+		update_post_meta( $new, '_isoft_fmf_license_id', 0 );
+		wp_update_post(
+			array(
+				'ID'          => $new,
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertSame( '0', (string) get_post_meta( $new, '_isoft_fmf_license_id', true ) );
+	}
 }
