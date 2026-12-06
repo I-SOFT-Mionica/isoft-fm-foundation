@@ -232,4 +232,33 @@ class ReinspectionFixesTest extends WP_UnitTestCase {
 		$this->assertSame( '[gallery]', get_term_meta( $this->mine, '_isoft_fmf_cat_icon', true ) );
 		unset( $_POST['_wpnonce'], $_POST['isoft_fmf_cat_icon'] );
 	}
+
+	public function test_the_add_category_form_saves_foundation_fields(): void {
+		// The Add form (edit-tags.php, wp_ajax_add_tag) sends its nonce as
+		// _wpnonce_add-tag, not _wpnonce: before 0.20.0 every field was lost.
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST['_wpnonce_add-tag']          = wp_create_nonce( 'add-tag' );
+		$_POST['isoft_fmf_cat_icon']        = 'dashicons-portfolio';
+		$_POST['isoft_fmf_cat_access_role'] = 'subscriber';
+		$_POST['isoft_fmf_cat_sort_order']  = '4';
+
+		$term = (int) wp_insert_term( 'Added ' . wp_generate_password( 5, false ), 'isoft_fmf_category' )['term_id'];
+
+		$this->assertSame( 'dashicons-portfolio', get_term_meta( $term, '_isoft_fmf_cat_icon', true ) );
+		$this->assertSame( 'subscriber', get_term_meta( $term, '_isoft_fmf_cat_access_role', true ) );
+		$this->assertSame( '4', (string) get_term_meta( $term, '_isoft_fmf_cat_sort_order', true ) );
+
+		unset( $_POST['_wpnonce_add-tag'], $_POST['isoft_fmf_cat_icon'], $_POST['isoft_fmf_cat_access_role'], $_POST['isoft_fmf_cat_sort_order'] );
+	}
+
+	public function test_no_valid_nonce_saves_nothing(): void {
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST['_wpnonce_add-tag']          = 'forged';
+		$_POST['isoft_fmf_cat_access_role'] = 'subscriber';
+
+		$term = (int) wp_insert_term( 'Forged ' . wp_generate_password( 5, false ), 'isoft_fmf_category' )['term_id'];
+
+		$this->assertSame( '', (string) get_term_meta( $term, '_isoft_fmf_cat_access_role', true ) );
+		unset( $_POST['_wpnonce_add-tag'], $_POST['isoft_fmf_cat_access_role'] );
+	}
 }
