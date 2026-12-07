@@ -10,7 +10,9 @@ The release candidate 0.20.0 plus one change (owner, 2026-12-07).
 
 - **Download log entry numbers:** the log screen shows each entry's permanent number (`id`, never changed or reused, also after retention purges) in a new "#" column, so an entry can be quoted. Searching `#<number>` finds that entry (`ISOFT_FMF_Log_Access::page()`). The Date column sorts both ways: `GET /logs` takes `order` (`desc` default, `asc`), ties broken by `id`.
 
-## [Unreleased] (0.20.0, release candidate for 1.0.0)
+## [0.20.0] — 2026-12-07
+
+Release candidate for 1.0.0.
 
 ### Added
 
