@@ -154,9 +154,10 @@ class Fixes0201Test extends WP_UnitTestCase {
 		update_post_meta( $id, '_isoft_fmf_external_only', 1 );
 		$this->role( $id );
 
+		// An external link's button points at the link itself.
 		$button = do_shortcode( '[isoft_fmf_download id="' . $id . '" style="button-only"]' );
-		$this->assertStringContainsString( (string) $external, $button );
-		$this->assertStringNotContainsString( 'isoft_fmf_download=' . $local . '&', $button . '&' );
+		$this->assertStringContainsString( 'https://example.org/plan.pdf', $button );
+		$this->assertStringNotContainsString( 'isoft_fmf_download=', $button );
 
 		$this->assertSame( '', do_shortcode( '[isoft_fmf_button file_id="' . $local . '"]' ) );
 		$this->assertNotSame( '', do_shortcode( '[isoft_fmf_button file_id="' . $external . '"]' ) );
@@ -174,22 +175,24 @@ class Fixes0201Test extends WP_UnitTestCase {
 	// --- whole-storage search (Broken Links) ---------------------------------
 
 	public function test_the_storage_search_skips_other_records_and_hidden_folders(): void {
+		// Unique content: files other tests leave on disk belong to no record.
+		$bytes = 'same bytes ' . wp_generate_password( 24, false );
 		$cat   = $this->category( 'Search' );
-		$mine  = $this->attach( $this->download( $cat ), 'same bytes', 'mine.txt' );
-		$other = $this->attach( $this->download( $cat ), 'same bytes', 'other.txt' );
+		$mine  = $this->attach( $this->download( $cat ), $bytes, 'mine.txt' );
+		$other = $this->attach( $this->download( $cat ), $bytes, 'other.txt' );
 		$row   = ( new ISOFT_FMF_File_Manager() )->get_file( $mine );
 		unlink( isoft_fmf_files_dir() . '/' . $row->file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Test fixture.
 
 		$cache = isoft_fmf_files_dir() . '/.bundle-cache';
 		wp_mkdir_p( $cache );
-		file_put_contents( $cache . '/copy.txt', 'same bytes' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		file_put_contents( $cache . '/copy.txt', $bytes ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
 		$this->cleanup[] = $cache . '/copy.txt';
 
 		$this->assertNull( ISOFT_FMF_File_Integrity::find_by_hash_anywhere( $row ), 'neither the other record nor the cache' );
 		$this->assertStringEndsWith( '/other.txt', isoft_fmf_get_file( $other )['rel_path'] );
 
 		$loose = isoft_fmf_category_fs_path( $cat ) . '/moved.txt';
-		file_put_contents( $loose, 'same bytes' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		file_put_contents( $loose, $bytes ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
 		$this->cleanup[] = $loose;
 
 		$this->assertSame( str_replace( '\\', '/', $loose ), str_replace( '\\', '/', (string) ISOFT_FMF_File_Integrity::find_by_hash_anywhere( $row ) ) );
