@@ -172,6 +172,54 @@ class Fixes0201Test extends WP_UnitTestCase {
 		$this->assertSame( '', do_shortcode( '[isoft_fmf_button file_id="' . $file . '"]' ) );
 	}
 
+	// --- review follow-up -----------------------------------------------------
+
+	public function test_the_download_attribute_survives_kses(): void {
+		// WordPress core allows `download` on links (valueless); the second
+		// review said it was stripped. This keeps the answer checked.
+		$html = '<a href="https://example.org/f.pdf" class="x" download rel="nofollow">F</a>';
+
+		$this->assertStringContainsString( ' download', wp_kses( $html, isoft_fmf_allowed_html() ) );
+	}
+
+	public function test_exports_follow_the_log_screen_limits(): void {
+		global $wpdb;
+		$mine   = $this->category( 'Mine' );
+		$theirs = $this->category( 'Theirs' );
+		$in     = $this->download( $mine );
+		$out    = $this->download( $theirs );
+		foreach ( array( $in, $out ) as $download_id ) {
+			$wpdb->insert(
+				$wpdb->prefix . 'isoft_fmf_download_log',
+				array(
+					'download_id'   => $download_id,
+					'file_id'       => 0,
+					'ip_address'    => '203.0.113.9',
+					'user_agent'    => 'Agent',
+					'downloaded_at' => current_time( 'mysql' ),
+					'log_date'      => current_time( 'Y-m-d' ),
+				)
+			);
+		}
+		delete_option( 'isoft_fmf_enable_detailed_logging' );
+		$editor = (int) self::factory()->user->create( array( 'role' => 'editor' ) );
+		update_user_meta( $editor, '_isoft_fmf_allowed_categories', array( $mine ) );
+		ISOFT_FMF_Category_Acl::flush_user( $editor );
+		get_user_by( 'id', $editor )->add_cap( 'isoft_fmf_export_logs' );
+		wp_set_current_user( $editor );
+
+		$rows = json_decode( ( new ISOFT_FMF_Maintenance_Service() )->export_json(), true )['rows'];
+
+		$this->assertSame( array( $in ), array_map( 'intval', array_column( $rows, 'download_id' ) ), 'only the categories of the editor' );
+		$this->assertNull( $rows[0]['ip_address'], 'no IP without detailed logging' );
+		$this->assertNull( $rows[0]['user_agent'] );
+
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$all = json_decode( ( new ISOFT_FMF_Maintenance_Service() )->export_json(), true )['rows'];
+		$this->assertGreaterThanOrEqual( 2, count( $all ) );
+		$this->assertContains( '203.0.113.9', array_column( $all, 'ip_address' ) );
+	}
+
 	// --- whole-storage search (Broken Links) ---------------------------------
 
 	public function test_the_storage_search_skips_other_records_and_hidden_folders(): void {

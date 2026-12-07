@@ -336,6 +336,7 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 * **Fixed:** the statistics chart and the logging notice were wrong on first load until Refresh.
 * **Fixed:** Broken Links recovery could pick an identical file belonging to another download, and searched the ZIP cache.
 * **Fixed:** links without a query string encoded non-Latin names twice.
+* **Fixed:** exporting the download log now follows the same limits as viewing it: only the categories a user may see, and no IP addresses or browsers unless detailed logging is on.
 
 = 0.20.0 =
 
