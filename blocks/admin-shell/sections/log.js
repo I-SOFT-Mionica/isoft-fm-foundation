@@ -40,6 +40,7 @@ const DEFAULT_VIEW = {
 	search:   '',
 	filters:  [],
 	fields:   [
+		'id',
 		'download_title',
 		'file_name',
 		'user_id',
@@ -112,6 +113,7 @@ const LogSection = ( { bootstrap } ) => {
 		if ( view.search ) {
 			params.set( 'search', view.search );
 		}
+		params.set( 'order', 'asc' === view.sort?.direction ? 'asc' : 'desc' );
 		const downloadFilter = ( view.filters || [] ).find(
 			( f ) => f.field === 'download_title'
 		);
@@ -142,14 +144,25 @@ const LogSection = ( { bootstrap } ) => {
 		}, 300 );
 
 		return () => clearTimeout( timer );
-	}, [ view.perPage, view.page, view.search, view.filters ] );
+	}, [ view.perPage, view.page, view.search, view.filters, view.sort?.direction ] );
 
 	const fields = useMemo(
 		() => [
 			{
+				// The entry's permanent number: quote it ("entry 15872"),
+				// find it again by searching #15872.
+				id:            'id',
+				label:         __( '#', 'isoft-fm-foundation' ),
+				enableSorting: false,
+				enableHiding:  true,
+				render:        ( { item } ) => (
+					<code style={ { fontSize: '11px' } }>{ item.id }</code>
+				),
+			},
+			{
 				id:            'downloaded_at',
 				label:         __( 'Date', 'isoft-fm-foundation' ),
-				enableSorting: false,
+				enableSorting: true,
 				render:        ( { item } ) => formatDate( item.downloaded_at ),
 			},
 			{
