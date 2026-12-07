@@ -2,7 +2,9 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
-## [Unreleased] (0.20.0, release candidate for 1.0.0)
+## [0.20.0] — 2026-12-07
+
+Release candidate for 1.0.0.
 
 ### Added
 
