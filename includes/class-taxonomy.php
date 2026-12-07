@@ -242,11 +242,13 @@ class ISOFT_FMF_Taxonomy {
 	}
 
 	public function save_term_fields( int $term_id ): void {
-		// WP core verifies the matching 'add-tag' / 'update-tag_<id>' nonce
-		// before firing edited_/created_<taxonomy>. Re-verifying here keeps the
+		// WP core verifies the matching nonce before firing edited_/created_
+		// <taxonomy>: the Edit form sends 'update-tag_<id>' as _wpnonce, the
+		// Add form 'add-tag' as _wpnonce_add-tag. Re-verifying here keeps the
 		// auditor and Plugin Check happy.
-		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '';
-		if ( ! wp_verify_nonce( $nonce, 'update-tag_' . $term_id ) && ! wp_verify_nonce( $nonce, 'add-tag' ) ) {
+		$nonce     = isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		$add_nonce = isset( $_POST['_wpnonce_add-tag'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce_add-tag'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'update-tag_' . $term_id ) && ! wp_verify_nonce( $add_nonce, 'add-tag' ) && ! wp_verify_nonce( $nonce, 'add-tag' ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'isoft_fmf_manage_categories' ) ) {

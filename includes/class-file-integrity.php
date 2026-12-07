@@ -523,6 +523,9 @@ class ISOFT_FMF_File_Integrity {
 			if ( ! is_file( $candidate ) ) {
 				continue;
 			}
+			if ( self::owned_by_another( $candidate, (int) $file->id ) ) {
+				continue;
+			}
 			$ino = @fileinode( $candidate );
 			if ( ! $ino || (int) $ino !== (int) $file->inode ) {
 				continue;
@@ -727,6 +730,19 @@ class ISOFT_FMF_File_Integrity {
 	 * candidates of the right size; on a typical category folder of
 	 * ≤ 30 files this is essentially free.
 	 */
+	/**
+	 * Whether a file on disk already belongs to another file row. A missing
+	 * record must never be relinked to it: two rows would share one file, the
+	 * real loss would never reach Broken Links, and visitors would get the
+	 * other file under this one's name (same content is common: one PDF in
+	 * two downloads).
+	 */
+	private static function owned_by_another( string $abs, int $file_id ): bool {
+		$rel   = ltrim( str_replace( '\\', '/', substr( $abs, strlen( isoft_fmf_files_dir() ) ) ), '/' );
+		$owner = isoft_fmf_file_for_path( $rel );
+		return $owner > 0 && $owner !== $file_id;
+	}
+
 	public function try_relink_by_hash( object $file ): bool {
 		if ( empty( $file->file_hash ) || empty( $file->file_size ) ) {
 			return false;
@@ -753,6 +769,9 @@ class ISOFT_FMF_File_Integrity {
 			}
 			$candidate = $category_fs . '/' . $entry;
 			if ( ! is_file( $candidate ) ) {
+				continue;
+			}
+			if ( self::owned_by_another( $candidate, (int) $file->id ) ) {
 				continue;
 			}
 			if ( (int) @filesize( $candidate ) !== (int) $file->file_size ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- silent failure is the recovery posture.

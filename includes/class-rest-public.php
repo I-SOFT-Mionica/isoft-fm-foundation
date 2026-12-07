@@ -619,6 +619,8 @@ class ISOFT_FMF_Rest_Public {
 			'tags'           => $terms( 'isoft_fmf_tag' ),
 			'featured'       => (bool) get_post_meta( $id, '_isoft_fmf_featured', true ),
 			'hot'            => (bool) get_post_meta( $id, '_isoft_fmf_is_hot', true ),
+			'updated'        => isoft_fmf_download_is_updated( $id ),
+			'updated_at'     => isoft_fmf_download_updated_at( $id ) ? gmdate( 'c', isoft_fmf_download_updated_at( $id ) ) : null,
 			'version'        => (string) get_post_meta( $id, '_isoft_fmf_version', true ),
 			'changelog'      => wp_kses_post( (string) get_post_meta( $id, '_isoft_fmf_changelog', true ) ),
 			'external_only'  => $external_only,

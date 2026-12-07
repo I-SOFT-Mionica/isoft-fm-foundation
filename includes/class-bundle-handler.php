@@ -401,6 +401,7 @@ class ISOFT_FMF_Bundle_Handler {
 		$meta = array(
 			'file_ids'       => $sig['file_ids'],
 			'max_mtime'      => $sig['max_mtime'],
+			'content'        => $sig['content'],
 			'generated_at'   => $now,
 			// Initialised to generated_at so a fresh cache that's never
 			// served won't be considered "idle" the moment it's written.
@@ -413,19 +414,23 @@ class ISOFT_FMF_Bundle_Handler {
 	}
 
 	/**
-	 * Snapshot of the current file set: sorted list of file IDs and the
-	 * max filemtime across all readable files. Compared against the cached
-	 * sidecar to detect file additions, deletions, and replacements.
+	 * Snapshot of the current file set: sorted list of file IDs, the max
+	 * filemtime across all readable files, and a digest of each file's
+	 * stored hash and name. Compared against the cached sidecar to detect
+	 * additions, deletions, replacements (also one that keeps an old mtime)
+	 * and renames, whose new name the ZIP must carry.
 	 *
 	 * @param object[] $files Local-only file rows.
-	 * @return array{ file_ids: int[], max_mtime: int }
+	 * @return array{ file_ids: int[], max_mtime: int, content: string }
 	 */
 	private function current_file_signature( array $files ): array {
 		$base      = realpath( isoft_fmf_files_dir() );
 		$ids       = array();
 		$max_mtime = 0;
+		$content   = array();
 		foreach ( $files as $file ) {
-			$ids[] = (int) $file->id;
+			$ids[]     = (int) $file->id;
+			$content[] = (int) $file->id . ':' . (string) $file->file_hash . ':' . (string) $file->file_name;
 			if ( empty( $file->file_path ) ) {
 				continue;
 			}
@@ -438,15 +443,17 @@ class ISOFT_FMF_Bundle_Handler {
 			}
 		}
 		sort( $ids );
+		sort( $content );
 		return array(
 			'file_ids'  => $ids,
 			'max_mtime' => $max_mtime,
+			'content'   => hash( 'sha256', implode( '|', $content ) ),
 		);
 	}
 
 	/**
-	 * @param array{ file_ids: int[], max_mtime: int } $current
-	 * @param array                                    $cached_meta Decoded sidecar JSON.
+	 * @param array{ file_ids: int[], max_mtime: int, content: string } $current
+	 * @param array                                                     $cached_meta Decoded sidecar JSON.
 	 */
 	private function signatures_match( array $current, array $cached_meta ): bool {
 		$cached_ids = isset( $cached_meta['file_ids'] )
@@ -456,7 +463,9 @@ class ISOFT_FMF_Bundle_Handler {
 		if ( $cached_ids !== $current['file_ids'] ) {
 			return false;
 		}
-		return (int) ( $cached_meta['max_mtime'] ?? 0 ) === $current['max_mtime'];
+		// A sidecar written before 0.20.0 has no content digest: rebuild once.
+		return (int) ( $cached_meta['max_mtime'] ?? 0 ) === $current['max_mtime']
+			&& (string) ( $cached_meta['content'] ?? '' ) === $current['content'];
 	}
 
 	/**

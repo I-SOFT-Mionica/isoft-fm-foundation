@@ -35,6 +35,7 @@ class ISOFT_FMF_License_Resolver {
 	public const EFFECTIVE_META_KEY = '_isoft_fmf_effective_license_id';
 
 	public function register_hooks(): void {
+		add_action( 'save_post_isoft_fmf_file', array( self::class, 'new_download_inherits' ), 5, 3 );
 		add_action( 'save_post_isoft_fmf_file', array( $this, 'on_download_saved' ), 20, 1 );
 		// The block editor saves meta after save_post; work it out again then.
 		add_action( 'rest_after_insert_isoft_fmf_file', array( $this, 'on_rest_saved' ), 20, 1 );
@@ -43,6 +44,23 @@ class ISOFT_FMF_License_Resolver {
 		// save_term_fields(), not via a generic hook, because we want to scope
 		// the bust to a single term (avoid scanning every download on any
 		// unrelated category edit).
+	}
+
+	/**
+	 * A download opened new in the editor starts on "Inherit from category",
+	 * like its access role. Only the editor creates auto-drafts, so downloads
+	 * made by functions, imports or WP-CLI keep their documented default
+	 * (none unless set), and existing downloads are untouched.
+	 *
+	 * @param int     $post_id Post ID.
+	 * @param WP_Post $post    Post.
+	 * @param bool    $update  Whether this is an update.
+	 */
+	public static function new_download_inherits( $post_id, $post, $update ): void {
+		if ( $update || ! $post instanceof WP_Post || 'auto-draft' !== $post->post_status ) {
+			return;
+		}
+		add_post_meta( (int) $post_id, '_isoft_fmf_license_id', self::INHERIT, true );
 	}
 
 	/**
