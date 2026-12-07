@@ -2,6 +2,18 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (0.20.1)
+
+Fixes from an external review of 0.20.0 (five of its seven points confirmed; `window.isoftFmfAdminUrl` is already set before the admin shell renders, and core's `a` allowlist already has `download`), plus one found while checking them.
+
+### Fixed
+
+- **Access:** `ISOFT_FMF_Access_Control::recompute_effective_role()` read only the download's own category, so a download in a subcategory of a restricted category resolved to the site default, while `isoft_fmf_category_is_public()` and the public API treated the subcategory as restricted. It now takes the most restrictive role across each category and its parents (`chain_roles()`); a `public` subcategory does not open a restricted parent. `on_category_edited()` already reached subcategories (`include_children`). Existing data: the 0.20.1 migration sets `isoft_fmf_recompute_subcategory_roles`, and `maybe_recompute_subcategories()` recomputes, once on `init`, every download below a category with a role.
+- **"External links only"** (`_isoft_fmf_external_only`) was applied by the card, the public API and `isoft_fmf_public_file()` but not by `[isoft_fmf_download style="button-only|compact"]`, the table layout of `[isoft_fmf_list]` or `[isoft_fmf_button]`, and direct `?isoft_fmf_download=<local id>` / ZIP requests served the backup copies. Shortcodes now use `ISOFT_FMF_Shortcodes::offered_files()`; the download and bundle handlers answer 404 for them unless the user can edit the download. `[isoft_fmf_button]` renders nothing for an unpublished download.
+- **Broken Links recovery** (`find_by_inode_anywhere()` / `find_by_hash_anywhere()`, used by probe, move back, reassign and split) could pick an identical file owned by another record (move back would then move it away from that record); candidates owned by another record are now skipped there too, as in the scheduled relink. Hidden entries (`.bundle-cache`, replace temporaries, `.htaccess`) are skipped (`storage_files()`).
+- **Statistics:** the Tools screen's first paint got `isoft_fmf_get_stats_overview()` raw, so the 30-day chart was empty and "logging is disabled" showed until Refresh. Both now use `ISOFT_FMF_Rest_Api::stats_payload()`.
+- **Clean links:** a file name built from a non-Latin title, or a percent-encoded download slug, was encoded twice (`%25d0...`). Decoded once before `rawurlencode()`.
+
 ## [0.20.0] — 2026-12-07
 
 Release candidate for 1.0.0.

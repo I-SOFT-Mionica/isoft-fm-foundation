@@ -120,6 +120,12 @@ class ISOFT_FMF_Download_Handler {
 			wp_die( esc_html__( 'This download is not currently available.', 'isoft-fm-foundation' ), 404 );
 		}
 
+		// "External links only": the local and remote copies are kept as
+		// backups, not offered. People who can edit the download still reach them.
+		if ( 'external' !== $file->file_type && get_post_meta( $download_id, '_isoft_fmf_external_only', true ) && ! current_user_can( 'edit_post', $download_id ) ) {
+			wp_die( esc_html__( 'This download is not currently available.', 'isoft-fm-foundation' ), 404 );
+		}
+
 		// Filed under a pending category: not public yet.
 		if ( ISOFT_FMF_Category_Pending::hides_download( $download_id ) ) {
 			wp_die( esc_html__( 'This download is not currently available.', 'isoft-fm-foundation' ), 404 );
