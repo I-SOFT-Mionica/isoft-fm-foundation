@@ -2,7 +2,7 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
-## [Unreleased] (0.20.1)
+## [0.20.1] — 2026-12-08
 
 Fixes from an external review of 0.20.0 (five of its seven points confirmed; `window.isoftFmfAdminUrl` is already set before the admin shell renders, and core's `a` allowlist already has `download`), plus one found while checking them.
 
