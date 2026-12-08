@@ -80,6 +80,13 @@ class ISOFT_FMF_Export {
 	 *
 	 * @return array<object>
 	 */
+	/**
+	 * The rows to export, with the same limits as the log screen
+	 * (ISOFT_FMF_Log_Access): only the user's categories, and IP address,
+	 * browser and referer only for those who may see them.
+	 *
+	 * @return array<object>
+	 */
 	private function fetch_rows(): array {
 		global $wpdb;
 
@@ -88,76 +95,41 @@ class ISOFT_FMF_Export {
 		$filter_download = isset( $_REQUEST['filter_download'] ) ? absint( $_REQUEST['filter_download'] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		$like = $search !== '' ? '%' . $wpdb->esc_like( $search ) . '%' : '';
-
-		// Two-branch literal-prepare: each branch passes a single string literal as the
-		// first arg of prepare(), so sniffs can verify the SQL without tracing variables.
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Export endpoint on custom log table; result streamed, not reused.
-		if ( $search !== '' && $filter_download > 0 ) {
-			return $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT l.id, l.download_id, p.post_title AS download_title,
-					        l.file_id, f.file_name, l.user_id, l.user_login,
-					        l.ip_address, l.user_agent, l.referer, l.downloaded_at
-					   FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  WHERE ( p.post_title LIKE %s OR l.user_login LIKE %s OR l.ip_address LIKE %s )
-					    AND l.download_id = %d
-					  ORDER BY l.downloaded_at DESC
-					  LIMIT 50000",
-					$like,
-					$like,
-					$like,
-					$filter_download
-				)
-			) ?? array();
-		}
-		if ( $search !== '' ) {
-			return $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT l.id, l.download_id, p.post_title AS download_title,
-					        l.file_id, f.file_name, l.user_id, l.user_login,
-					        l.ip_address, l.user_agent, l.referer, l.downloaded_at
-					   FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  WHERE ( p.post_title LIKE %s OR l.user_login LIKE %s OR l.ip_address LIKE %s )
-					  ORDER BY l.downloaded_at DESC
-					  LIMIT 50000",
-					$like,
-					$like,
-					$like
-				)
-			) ?? array();
+		$details    = ISOFT_FMF_Log_Access::shows_details();
+		$conditions = array();
+		if ( '' !== $search ) {
+			$like         = '%' . $wpdb->esc_like( $search ) . '%';
+			$conditions[] = $details
+				? $wpdb->prepare( '( p.post_title LIKE %s OR l.user_login LIKE %s OR l.ip_address LIKE %s )', $like, $like, $like )
+				: $wpdb->prepare( '( p.post_title LIKE %s OR l.user_login LIKE %s )', $like, $like );
 		}
 		if ( $filter_download > 0 ) {
-			return $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT l.id, l.download_id, p.post_title AS download_title,
-					        l.file_id, f.file_name, l.user_id, l.user_login,
-					        l.ip_address, l.user_agent, l.referer, l.downloaded_at
-					   FROM {$wpdb->prefix}isoft_fmf_download_log l
-					   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
-					   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
-					  WHERE l.download_id = %d
-					  ORDER BY l.downloaded_at DESC
-					  LIMIT 50000",
-					$filter_download
-				)
-			) ?? array();
+			$conditions[] = $wpdb->prepare( 'l.download_id = %d', $filter_download );
 		}
-		return $wpdb->get_results(
+		$scope = ISOFT_FMF_Log_Access::scope_condition();
+		if ( '' !== $scope ) {
+			$conditions[] = $scope;
+		}
+		$where = $conditions ? 'WHERE ' . implode( ' AND ', $conditions ) : '';
+		$pii   = $details ? 'l.ip_address, l.user_agent, l.referer' : 'NULL AS ip_address, NULL AS user_agent, NULL AS referer';
+
+		// Every part of $where is prepared above or built from integers; $pii is one of two fixed strings.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- Export endpoint on custom log table; result streamed, not reused.
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- See the note above.
+		$rows = $wpdb->get_results(
 			"SELECT l.id, l.download_id, p.post_title AS download_title,
 			        l.file_id, f.file_name, l.user_id, l.user_login,
-			        l.ip_address, l.user_agent, l.referer, l.downloaded_at
+			        {$pii}, l.downloaded_at
 			   FROM {$wpdb->prefix}isoft_fmf_download_log l
 			   LEFT JOIN {$wpdb->posts} p ON p.ID = l.download_id
 			   LEFT JOIN {$wpdb->prefix}isoft_fmf_files f ON f.id = l.file_id
+			   {$where}
 			  ORDER BY l.downloaded_at DESC
 			  LIMIT 50000"
-		) ?? array();
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+
+		return is_array( $rows ) ? $rows : array();
 	}
 
 	// -------------------------------------------------------------------------

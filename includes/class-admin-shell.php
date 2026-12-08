@@ -292,7 +292,9 @@ class ISOFT_FMF_Admin_Shell {
 
 	private static function stats_slice(): array {
 		return array(
-			'initialOverview' => isoft_fmf_get_stats_overview(),
+			// Same shape as GET /stats/overview: the chart reads daily_30d as
+			// a date => count map, and logging_enabled drives the warning.
+			'initialOverview' => ISOFT_FMF_Rest_Api::stats_payload(),
 		);
 	}
 

@@ -43,6 +43,31 @@ class ISOFT_FMF_Log_Access {
 	}
 
 	/**
+	 * Whether the current user sees IP addresses, browsers and referers:
+	 * always with Foundation's settings capability, otherwise only while
+	 * detailed logging is on. Earlier entries stay with administrators.
+	 */
+	public static function shows_details(): bool {
+		return current_user_can( 'isoft_fmf_manage_settings' ) || (bool) get_option( 'isoft_fmf_enable_detailed_logging' );
+	}
+
+	/**
+	 * SQL limiting log rows (alias `l`) to the current user's categories, or
+	 * '' when the user has no limit. Built from integers only.
+	 */
+	public static function scope_condition(): string {
+		global $wpdb;
+		$scope = self::scope();
+		if ( null === $scope ) {
+			return '';
+		}
+		$ids = $scope ? implode( ',', array_map( 'intval', $scope ) ) : '0';
+		return "l.download_id IN ( SELECT tr.object_id FROM {$wpdb->term_relationships} tr"
+			. " INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id"
+			. " WHERE tt.taxonomy = 'isoft_fmf_category' AND tt.term_id IN ( {$ids} ) )";
+	}
+
+	/**
 	 * One page of the log, for the current user's scope. Each row's `id` is
 	 * its permanent entry number: it never changes and is never reused.
 	 *
@@ -68,19 +93,16 @@ class ISOFT_FMF_Log_Access {
 		}
 		// With detailed logging off, IP addresses and browsers recorded earlier
 		// stay with administrators: other viewers neither see nor search them.
-		$details = current_user_can( 'isoft_fmf_manage_settings' ) || get_option( 'isoft_fmf_enable_detailed_logging' );
+		$details = self::shows_details();
 		if ( '' !== $search ) {
 			$like         = '%' . $wpdb->esc_like( $search ) . '%';
 			$conditions[] = $details
 				? $wpdb->prepare( '( p.post_title LIKE %s OR f.file_name LIKE %s OR l.ip_address LIKE %s )', $like, $like, $like )
 				: $wpdb->prepare( '( p.post_title LIKE %s OR f.file_name LIKE %s )', $like, $like );
 		}
-		$scope = self::scope();
-		if ( null !== $scope ) {
-			$ids          = $scope ? implode( ',', array_map( 'intval', $scope ) ) : '0';
-			$conditions[] = "l.download_id IN ( SELECT tr.object_id FROM {$wpdb->term_relationships} tr"
-				. " INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id"
-				. " WHERE tt.taxonomy = 'isoft_fmf_category' AND tt.term_id IN ( {$ids} ) )";
+		$scope = self::scope_condition();
+		if ( '' !== $scope ) {
+			$conditions[] = $scope;
 		}
 		$where = $conditions ? 'WHERE ' . implode( ' AND ', $conditions ) : '';
 		$pii   = $details ? 'l.ip_address AS user_ip, l.user_agent' : 'NULL AS user_ip, NULL AS user_agent';

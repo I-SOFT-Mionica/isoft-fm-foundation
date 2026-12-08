@@ -1910,7 +1910,10 @@ function isoft_fmf_get_download_url( int $file_id, int $download_id = 0 ): strin
 	}
 	if ( isoft_fmf_clean_links_enabled() ) {
 		$file = ( new ISOFT_FMF_File_Manager() )->get_file( $file_id );
-		$name = $file ? (string) ( $file->file_name ?: sanitize_title( (string) $file->title ) ) : '';
+		// sanitize_title() and WordPress slugs keep non-Latin letters
+		// percent-encoded: decode once so rawurlencode() does not encode
+		// the % again (%25d0...).
+		$name = $file ? (string) ( $file->file_name ?: rawurldecode( sanitize_title( (string) $file->title ) ) ) : '';
 		$path = isoft_fmf_clean_links_base() . '/' . $file_id . '/' . rawurlencode( '' !== $name ? $name : 'file' );
 		return add_query_arg( $args, home_url( '/' . $path ) );
 	}
@@ -2032,7 +2035,7 @@ function isoft_fmf_get_bundle_url( int $download_id ): string {
 		$args['nonce'] = wp_create_nonce( 'isoft_fmf_bundle_' . $download_id );
 	}
 	if ( isoft_fmf_clean_links_enabled() ) {
-		$slug = (string) get_post_field( 'post_name', $download_id );
+		$slug = rawurldecode( (string) get_post_field( 'post_name', $download_id ) );
 		$path = isoft_fmf_clean_links_base() . '/zip/' . $download_id . '/' . rawurlencode( ( '' !== $slug ? $slug : 'download-' . $download_id ) . '.zip' );
 		return add_query_arg( $args, home_url( '/' . $path ) );
 	}

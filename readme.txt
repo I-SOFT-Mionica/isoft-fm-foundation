@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.4
-Stable tag: 0.20.0
+Stable tag: 0.20.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,6 +15,14 @@ Document and download manager with real on-disk folder organization, per-departm
 **I-Soft File Manager: Foundation** is a modular download manager built for modern WordPress.
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
+
+= What's new in 0.20.1 =
+
+**Subcategories keep their parent's restriction.** A download in a subcategory of a members-only category is now members-only too, as the category itself already was in lists and menus. Downloads already on your site are brought in line once, right after the update.
+
+**"External links only" means only external links.** Buttons placed with shortcodes, and the ZIP link, no longer offer the local copy you chose to keep as a backup.
+
+**Smaller fixes.** The statistics chart shows on first load instead of after Refresh, file recovery in Broken Links never takes a file that belongs to another download, and links without a query string keep non-Latin names readable.
 
 = What's new in 0.20.0 =
 
@@ -27,12 +35,6 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 **Links that pass strict firewalls.** Download links can drop the question mark, as /file/12/report.pdf, for sites behind proxies and firewalls that filter query strings. Off until you turn it on, and links you already shared keep working if you later change their first part.
 
 **ZIP downloads that keep up.** A saved "Download all" ZIP is rebuilt when a file in it is renamed or replaced, and when its category is renamed.
-
-= What's new in 0.19.5 =
-
-**Only the choices you can use.** When an editor limited to some categories adds or edits a category, the Parent list now shows just their own categories. Before, it listed every category on the site and refused the ones outside theirs only after saving.
-
-**Cloud files counted fairly.** Downloads of files kept in cloud storage now count by what is actually sent, so a request for an impossible part of a file can no longer fetch it uncounted, and download managers get the standard answer when they ask for a part past the end.
 
 = Key features =
 
@@ -327,6 +329,15 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 0.20.1 =
+
+* **Fixed:** downloads in a subcategory of a restricted category now follow that restriction; existing downloads are updated once after the update.
+* **Fixed:** with "External links only", shortcodes and the ZIP link no longer offer the local backup copy, and a download button is not shown for a download that is not published.
+* **Fixed:** the statistics chart and the logging notice were wrong on first load until Refresh.
+* **Fixed:** Broken Links recovery could pick an identical file belonging to another download, and searched the ZIP cache.
+* **Fixed:** links without a query string encoded non-Latin names twice.
+* **Fixed:** exporting the download log now follows the same limits as viewing it: only the categories a user may see, and no IP addresses or browsers unless detailed logging is on.
+
 = 0.20.0 =
 
 * **Added:** replace a stored file with a new version in place, keeping its link, count and history; the download is marked as updated.
@@ -565,6 +576,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.20.1 =
+Downloads in a subcategory of a restricted category now follow that restriction (updated once after the update). "External links only" is enforced everywhere. Recommended.
 
 = 0.20.0 =
 Release candidate for 1.0. New: replace a file in place, an optional "Updated" mark, links without a query string, the log in the personal data tools. Nothing changes for visitors until you turn it on. No database changes.
