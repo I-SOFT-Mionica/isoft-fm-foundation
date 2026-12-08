@@ -338,6 +338,16 @@ class ISOFT_FMF_Rest_Api {
 	 * Returns aggregate statistics for the dashboard widget.
 	 */
 	public function get_stats_overview( WP_REST_Request $request ): WP_REST_Response {
+		return new WP_REST_Response( self::stats_payload(), 200 );
+	}
+
+	/**
+	 * The statistics as the Tools screen reads them: the same shape for its
+	 * first paint (ISOFT_FMF_Admin_Shell) and for Refresh (this route).
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function stats_payload(): array {
 		$stats = isoft_fmf_get_stats_overview();
 
 		// Daily 30d series is returned by the helper as wpdb rows (day,count);
@@ -353,20 +363,17 @@ class ISOFT_FMF_Rest_Api {
 		// for any external consumer; `top_30d` is the full 10-row list the
 		// dashboard renders. Both populated from the same data so there's
 		// no extra query cost.
-		return new WP_REST_Response(
-			array(
-				'total_downloads'   => $stats['total_downloads'],
-				'total_files'       => $stats['total_files'],
-				'total_log_entries' => $stats['total_log_entries'],
-				'total_size_bytes'  => $stats['total_size_bytes'],
-				'top_downloads_30d' => array_slice( $stats['top_30d'], 0, 5 ),
-				'top_alltime'       => $stats['top_alltime'],
-				'top_30d'           => $stats['top_30d'],
-				'top_30d_window'    => $stats['top_30d_window'] ?? '30d',
-				'daily_30d'         => $daily_map,
-				'logging_enabled'   => (bool) get_option( 'isoft_fmf_enable_logging', true ),
-			),
-			200
+		return array(
+			'total_downloads'   => $stats['total_downloads'],
+			'total_files'       => $stats['total_files'],
+			'total_log_entries' => $stats['total_log_entries'],
+			'total_size_bytes'  => $stats['total_size_bytes'],
+			'top_downloads_30d' => array_slice( $stats['top_30d'], 0, 5 ),
+			'top_alltime'       => $stats['top_alltime'],
+			'top_30d'           => $stats['top_30d'],
+			'top_30d_window'    => $stats['top_30d_window'] ?? '30d',
+			'daily_30d'         => $daily_map,
+			'logging_enabled'   => (bool) get_option( 'isoft_fmf_enable_logging', true ),
 		);
 	}
 

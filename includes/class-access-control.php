@@ -23,6 +23,92 @@ class ISOFT_FMF_Access_Control {
 		add_action( 'rest_after_insert_isoft_fmf_file', array( $this, 'on_rest_saved' ), 20, 1 );
 		add_action( 'set_object_terms', array( $this, 'on_terms_set' ), 20, 4 );
 		add_action( 'edited_isoft_fmf_category', array( $this, 'on_category_edited' ), 20, 1 );
+		// One-shot after an upgrade (flag set by the activator's migrations).
+		add_action( 'init', array( $this, 'maybe_recompute_subcategories' ), 99 );
+	}
+
+	/** Option the 0.20.1 migration sets: recompute downloads under a restricted parent. */
+	public const RECOMPUTE_FLAG = 'isoft_fmf_recompute_subcategory_roles';
+
+	/**
+	 * Before 0.20.1 a download read only its own category's role, so a
+	 * download in a subcategory of a restricted category resolved to the site
+	 * default. Recompute every download that sits below a category with a
+	 * role, once.
+	 */
+	public function maybe_recompute_subcategories(): void {
+		if ( ! get_option( self::RECOMPUTE_FLAG ) ) {
+			return;
+		}
+		delete_option( self::RECOMPUTE_FLAG );
+
+		$roled = get_terms(
+			array(
+				'taxonomy'   => 'isoft_fmf_category',
+				'hide_empty' => false,
+				'fields'     => 'ids',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- One-shot upgrade step.
+				'meta_query' => array(
+					array(
+						'key'     => '_isoft_fmf_cat_access_role',
+						'value'   => '',
+						'compare' => '!=',
+					),
+				),
+			)
+		);
+		if ( is_wp_error( $roled ) || ! $roled ) {
+			return;
+		}
+		$below = array();
+		foreach ( $roled as $term_id ) {
+			$children = get_term_children( (int) $term_id, 'isoft_fmf_category' );
+			if ( is_array( $children ) ) {
+				$below = array_merge( $below, array_map( 'intval', $children ) );
+			}
+		}
+		if ( ! $below ) {
+			return;
+		}
+		$post_ids = get_posts(
+			array(
+				'post_type'      => 'isoft_fmf_file',
+				'post_status'    => 'any',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- One-shot upgrade step.
+				'tax_query'      => array(
+					array(
+						'taxonomy'         => 'isoft_fmf_category',
+						'field'            => 'term_id',
+						'terms'            => array_values( array_unique( $below ) ),
+						'include_children' => false,
+					),
+				),
+			)
+		);
+		foreach ( $post_ids as $post_id ) {
+			$this->recompute_effective_role( (int) $post_id );
+		}
+	}
+
+	/**
+	 * The roles set on a category and on each of its parents, nearest first.
+	 *
+	 * @return string[]
+	 */
+	private static function chain_roles( int $term_id ): array {
+		$roles = array();
+		$guard = 0;
+		while ( $term_id > 0 && $guard++ < 50 ) {
+			$role = (string) get_term_meta( $term_id, '_isoft_fmf_cat_access_role', true );
+			if ( '' !== $role ) {
+				$roles[] = $role;
+			}
+			$term    = get_term( $term_id, 'isoft_fmf_category' );
+			$term_id = $term instanceof WP_Term ? (int) $term->parent : 0;
+		}
+		return $roles;
 	}
 
 	/**
@@ -60,8 +146,10 @@ class ISOFT_FMF_Access_Control {
 	 *   1. The download's literal _isoft_fmf_access_role meta, when it's a
 	 *      concrete role (not 'inherit' and not empty).
 	 *   2. The most-restrictive _isoft_fmf_cat_access_role across every
-	 *      isoft_fmf_category term the download is assigned to (most
-	 *      restrictive = highest index in HIERARCHY).
+	 *      isoft_fmf_category term the download is assigned to and each of
+	 *      their parents (most restrictive = highest index in HIERARCHY), so
+	 *      a subcategory of a restricted category stays restricted, the same
+	 *      rule isoft_fmf_category_is_public() and the public API apply.
 	 *   3. The site-wide isoft_fmf_default_access_role option.
 	 *
 	 * Empty category roles ('' = "no category default") are skipped during
@@ -83,22 +171,20 @@ class ISOFT_FMF_Access_Control {
 		$most_restrictive = null;
 		$max_index        = -1;
 		foreach ( $terms as $term_id ) {
-			$cat_role = (string) get_term_meta( (int) $term_id, '_isoft_fmf_cat_access_role', true );
-			if ( '' === $cat_role ) {
-				continue;
-			}
-			if ( 'public' === $cat_role ) {
-				$index = 0;
-			} else {
-				$index = array_search( $cat_role, self::HIERARCHY, true );
-				if ( false === $index ) {
-					continue;
+			foreach ( self::chain_roles( (int) $term_id ) as $cat_role ) {
+				if ( 'public' === $cat_role ) {
+					$index = 0;
+				} else {
+					$index = array_search( $cat_role, self::HIERARCHY, true );
+					if ( false === $index ) {
+						continue;
+					}
+					$index = (int) $index + 1; // shift past 'public'
 				}
-				$index = (int) $index + 1; // shift past 'public'
-			}
-			if ( $index > $max_index ) {
-				$max_index        = $index;
-				$most_restrictive = $cat_role;
+				if ( $index > $max_index ) {
+					$max_index        = $index;
+					$most_restrictive = $cat_role;
+				}
 			}
 		}
 

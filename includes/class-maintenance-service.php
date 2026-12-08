@@ -166,13 +166,26 @@ class ISOFT_FMF_Maintenance_Service {
 	}
 
 	/**
+	 * The log for export, with the same limits as the log screen
+	 * (ISOFT_FMF_Log_Access): only the user's categories, and personal
+	 * columns only for those who may see them.
+	 *
 	 * @return array<object>
 	 */
 	private function fetch_log_rows(): array {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Export reads the full log table; not cacheable.
-		return $wpdb->get_results(
-			"SELECT * FROM {$wpdb->prefix}isoft_fmf_download_log ORDER BY downloaded_at DESC"
-		) ?: array();
+		$scope = ISOFT_FMF_Log_Access::scope_condition();
+		$where = '' !== $scope ? 'WHERE ' . $scope : '';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Export reads the log table; $where is built from integers only.
+		$rows = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}isoft_fmf_download_log l {$where} ORDER BY l.downloaded_at DESC" );
+		$rows = is_array( $rows ) ? $rows : array();
+		if ( ! ISOFT_FMF_Log_Access::shows_details() ) {
+			foreach ( $rows as $row ) {
+				$row->ip_address = null;
+				$row->user_agent = null;
+				$row->referer    = null;
+			}
+		}
+		return $rows;
 	}
 }

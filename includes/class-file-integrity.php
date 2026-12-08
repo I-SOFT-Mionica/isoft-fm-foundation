@@ -743,6 +743,21 @@ class ISOFT_FMF_File_Integrity {
 		return $owner > 0 && $owner !== $file_id;
 	}
 
+	/**
+	 * Every file under storage for the whole-storage searches, without
+	 * hidden entries: the ZIP cache (.bundle-cache), replace temporaries and
+	 * .htaccess are never a download's file, and the cache can hold large
+	 * archives not worth reading.
+	 */
+	private static function storage_files( string $root ): RecursiveIteratorIterator {
+		return new RecursiveIteratorIterator(
+			new RecursiveCallbackFilterIterator(
+				new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS ),
+				static fn( SplFileInfo $entry ): bool => ! str_starts_with( $entry->getFilename(), '.' )
+			)
+		);
+	}
+
 	public function try_relink_by_hash( object $file ): bool {
 		if ( empty( $file->file_hash ) || empty( $file->file_size ) ) {
 			return false;
@@ -826,9 +841,7 @@ class ISOFT_FMF_File_Integrity {
 			return null;
 		}
 
-		$it = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS )
-		);
+		$it = self::storage_files( $root );
 
 		$budget = $budget ?? new ISOFT_FMF_Task_Budget( 'file_search' );
 		foreach ( $it as $entry ) {
@@ -842,6 +855,9 @@ class ISOFT_FMF_File_Integrity {
 			$path = $entry->getPathname();
 			$ino  = @fileinode( $path );
 			if ( ! $ino || (int) $ino !== (int) $file->inode ) {
+				continue;
+			}
+			if ( self::owned_by_another( $path, (int) $file->id ) ) {
 				continue;
 			}
 			$hash = @hash_file( 'sha256', $path );
@@ -869,9 +885,7 @@ class ISOFT_FMF_File_Integrity {
 			return null;
 		}
 
-		$it = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS )
-		);
+		$it = self::storage_files( $root );
 
 		$budget = $budget ?? new ISOFT_FMF_Task_Budget( 'file_search' );
 		foreach ( $it as $entry ) {
@@ -886,6 +900,9 @@ class ISOFT_FMF_File_Integrity {
 				continue;
 			}
 			$path = $entry->getPathname();
+			if ( self::owned_by_another( $path, (int) $file->id ) ) {
+				continue;
+			}
 			$hash = @hash_file( 'sha256', $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			if ( $hash && hash_equals( (string) $file->file_hash, (string) $hash ) ) {
 				return $path;

@@ -394,7 +394,7 @@ class ISOFT_FMF_Shortcodes {
 		}
 
 		$settings = isoft_fmf_get_settings();
-		$files    = ( new ISOFT_FMF_File_Manager() )->get_files( $post_id );
+		$files    = self::offered_files( $post_id );
 
 		if ( 'button-only' === $atts['style'] ) {
 			$first_file = $files[0] ?? null;
@@ -452,7 +452,10 @@ class ISOFT_FMF_Shortcodes {
 		}
 
 		$file = ( new ISOFT_FMF_File_Manager() )->get_file( $file_id );
-		if ( ! $file || ISOFT_FMF_Category_Pending::hides_download( (int) $file->download_id ) ) {
+		if ( ! $file || 'publish' !== get_post_status( (int) $file->download_id ) || ISOFT_FMF_Category_Pending::hides_download( (int) $file->download_id ) ) {
+			return '';
+		}
+		if ( 'external' !== $file->file_type && get_post_meta( (int) $file->download_id, '_isoft_fmf_external_only', true ) ) {
 			return '';
 		}
 
@@ -809,6 +812,21 @@ class ISOFT_FMF_Shortcodes {
 		echo '</div>';
 	}
 
+	/**
+	 * The files a visitor is offered: all of them, or only the external
+	 * links when the download is set to "External links only" (the same
+	 * rule as the download card).
+	 *
+	 * @return object[]
+	 */
+	private static function offered_files( int $download_id ): array {
+		$files = ( new ISOFT_FMF_File_Manager() )->get_files( $download_id );
+		if ( get_post_meta( $download_id, '_isoft_fmf_external_only', true ) ) {
+			$files = array_values( array_filter( $files, static fn( $f ): bool => 'external' === $f->file_type ) );
+		}
+		return $files;
+	}
+
 	private function render_table_layout( WP_Query $query, array $settings ): void {
 		echo '<table class="isoft-fmf-file-list"><thead><tr>';
 		echo '<th>' . esc_html__( 'Title', 'isoft-fm-foundation' ) . '</th>';
@@ -826,7 +844,7 @@ class ISOFT_FMF_Shortcodes {
 		while ( $query->have_posts() ) {
 			$query->the_post();
 			$post_id = get_the_ID();
-			$files   = ( new ISOFT_FMF_File_Manager() )->get_files( $post_id );
+			$files   = self::offered_files( $post_id );
 			$access  = new ISOFT_FMF_Access_Control();
 
 			echo '<tr>';

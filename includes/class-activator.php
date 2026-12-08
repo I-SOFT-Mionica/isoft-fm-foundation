@@ -140,6 +140,10 @@ class ISOFT_FMF_Activator {
 		if ( version_compare( $from_version, '0.12.1', '<' ) ) {
 			self::reduce_to_single_category();
 		}
+		// Taxonomies are not registered yet here: flag it, run on init.
+		if ( version_compare( $from_version, '0.20.1', '<' ) ) {
+			update_option( ISOFT_FMF_Access_Control::RECOMPUTE_FLAG, 1, false );
+		}
 	}
 
 	/**

@@ -120,6 +120,7 @@ $options = array(
 	'isoft_fmf_clean_links',
 	'isoft_fmf_clean_links_base',
 	'isoft_fmf_clean_links_old_bases',
+	'isoft_fmf_recompute_subcategory_roles',
 	'isoft_fmf_cache_friendly_rate_limit',
 	// Settings (files)
 	'isoft_fmf_allowed_extensions',
