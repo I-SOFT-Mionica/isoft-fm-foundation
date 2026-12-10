@@ -4,11 +4,20 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
 
 ## [Unreleased] (1.0.0)
 
-0.20.2 plus one change (owner, 2026-12-07).
+0.20.3 plus one change (owner, 2026-12-07).
 
 ### Added
 
 - **Download log entry numbers:** the log screen shows each entry's permanent number (`id`, never changed or reused, also after retention purges) in a new "#" column, so an entry can be quoted. Searching `#<number>` finds that entry (`ISOFT_FMF_Log_Access::page()`). The Date column sorts both ways: `GET /logs` takes `order` (`desc` default, `asc`), ties broken by `id`.
+
+## [0.20.3] — 2026-12-10
+
+Reported by a site on 0.20.2 (2026-12-10), corroborated by the tester.
+
+### Fixed
+
+- **Outside links were not counted** in `[isoft_fmf_button]`, `[isoft_fmf_download style="button-only|compact"]` and `[isoft_fmf_list layout="table"]`: `ISOFT_FMF_Shortcodes::render_download_button()` replaced the counted address (`isoft_fmf_get_download_url()`) with the file's `external_url`, so the click never reached the download handler. It now keeps the counted address; the handler checks access, records the download and redirects, as the full card and the default list always did. The outside link's target (`isoft_fmf_external_link_target`) is unchanged. Present since the first version. Tests: `tests/OutsideLinkCountedTest.php`.
+- **The agreement dialog ignored the new-tab setting** for outside links (found by the tester on dev 1350, also in 0.20.2): the agreement link carried no `target`, and the dialog's script navigated with `window.location`. The agreement links in `render_download_button()` and `public/views/download-card.php` now carry `target="_blank"` when `isoft_fmf_external_link_target` says so, and `public/js/public-script.js` opens such a link with `window.open( href, '_blank', 'noopener' )` inside the click.
 
 ## [0.20.2] — 2026-12-10
 

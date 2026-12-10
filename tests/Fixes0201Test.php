@@ -154,10 +154,11 @@ class Fixes0201Test extends WP_UnitTestCase {
 		update_post_meta( $id, '_isoft_fmf_external_only', 1 );
 		$this->role( $id );
 
-		// An external link's button points at the link itself.
+		// The button for the external link goes through the counted address
+		// (0.20.3), never to the local backup.
 		$button = do_shortcode( '[isoft_fmf_download id="' . $id . '" style="button-only"]' );
-		$this->assertStringContainsString( 'https://example.org/plan.pdf', $button );
-		$this->assertStringNotContainsString( 'isoft_fmf_download=', $button );
+		$this->assertStringContainsString( 'isoft_fmf_download=' . $external, $button );
+		$this->assertStringNotContainsString( 'isoft_fmf_download=' . $local, $button );
 
 		$this->assertSame( '', do_shortcode( '[isoft_fmf_button file_id="' . $local . '"]' ) );
 		$this->assertNotSame( '', do_shortcode( '[isoft_fmf_button file_id="' . $external . '"]' ) );

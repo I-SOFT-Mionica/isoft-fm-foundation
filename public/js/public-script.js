@@ -47,6 +47,7 @@
 	var proceed     = document.getElementById( 'isoft-fmf-agree-proceed' );
 	var cancel      = document.getElementById( 'isoft-fmf-agree-cancel' );
 	var pendingHref = '';
+	var pendingTarget = '';
 
 	// Opened from an Elementor Pro popup: have the popup ignore clicks on the
 	// dialog, as Elementor Pro does for its own date picker. Otherwise its
@@ -97,7 +98,8 @@
 
 			e.preventDefault();
 
-			pendingHref = btn.getAttribute( 'href' );
+			pendingHref   = btn.getAttribute( 'href' );
+			pendingTarget = btn.getAttribute( 'target' ) || '';
 
 			// Populate modal
 			title.textContent = btn.getAttribute( 'data-agree-title' ) || '';
@@ -152,8 +154,15 @@
 				return;
 			}
 			// closeModal() clears pendingHref, so read it first.
-			var href = pendingHref;
+			var href   = pendingHref;
+			var target = pendingTarget;
 			closeModal();
+			// An outside link set to open in a new tab keeps doing so after
+			// agreeing (still inside the click, so no popup blocker objects).
+			if ( '_blank' === target ) {
+				window.open( href, '_blank', 'noopener' );
+				return;
+			}
 			window.location.href = href;
 		}
 	);
@@ -184,6 +193,7 @@
 	function closeModal() {
 		overlay.classList.remove( 'is-open' );
 		pendingHref      = '';
+		pendingTarget    = '';
 		checkbox.checked = false;
 	}
 
