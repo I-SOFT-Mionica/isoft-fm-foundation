@@ -300,6 +300,9 @@ $use_summary  = $is_multi && ! $expand_files;
 					<?php echo wp_kses_post( $agree_text ); ?>
 				</div>
 				<a href="<?php echo esc_url( isoft_fmf_get_download_url( (int) $file->id, (int) $post->ID ) ); ?>"
+					<?php if ( 'external' === $file->file_type && '_blank' === get_option( 'isoft_fmf_external_link_target', '_blank' ) ) : ?>
+					target="_blank" rel="noopener nofollow"
+					<?php endif; ?>
 					class="wp-element-button isoft-fmf-download-btn isoft-fmf-requires-agree"
 					data-agree-content="#<?php echo esc_attr( $hidden_id ); ?>"
 					data-agree-title="<?php echo esc_attr( $agreement['title'] ?? '' ); ?>">
