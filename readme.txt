@@ -3,8 +3,8 @@ Contributors: chillic
 Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
-Requires PHP: 8.4
-Stable tag: 0.20.1
+Requires PHP: 8.2
+Stable tag: 0.20.2-dev
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,10 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 0.20.2 =
+
+**Runs on PHP 8.2 and newer.** Foundation used to ask for PHP 8.4. It now works on PHP 8.2 and 8.3 as well, so more hosts can run it without a server upgrade. Nothing else changes.
+
 = What's new in 0.20.1 =
 
 **Subcategories keep their parent's restriction.** A download in a subcategory of a members-only category is now members-only too, as the category itself already was in lists and menus. Downloads already on your site are brought in line once, right after the update.
@@ -23,18 +27,6 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 **"External links only" means only external links.** Buttons placed with shortcodes, and the ZIP link, no longer offer the local copy you chose to keep as a backup.
 
 **Smaller fixes.** The statistics chart shows on first load instead of after Refresh, file recovery in Broken Links never takes a file that belongs to another download, and links without a query string keep non-Latin names readable.
-
-= What's new in 0.20.0 =
-
-**Swap in a new version, keep everything else.** A file can now be replaced with its new version in place: the link, the download count and the history stay, and the old file is only removed once the new one is safely stored. Visitors can see an "Updated" mark next to the title for as many days as you choose.
-
-**Move a whole library to another site.** Everything a move needs is now available to migration tools: every file with its original date, category icons and order, licenses, download details, and the full download history and statistics.
-
-**Personal data requests, covered.** The download log now takes part in WordPress's own personal data export and erasure. Erasing removes who downloaded, while the downloads stay counted.
-
-**Links that pass strict firewalls.** Download links can drop the question mark, as /file/12/report.pdf, for sites behind proxies and firewalls that filter query strings. Off until you turn it on, and links you already shared keep working if you later change their first part.
-
-**ZIP downloads that keep up.** A saved "Download all" ZIP is rebuilt when a file in it is renamed or replaced, and when its category is renamed.
 
 = Key features =
 
@@ -69,7 +61,7 @@ The filesystem **is** the source of truth. Moving a download to a different cate
 
 = Server requirements =
 
-* PHP 8.4 or higher
+* PHP 8.2 or higher
 * WordPress 6.7 or higher
 * MySQL 5.7+ or MariaDB 10.3+
 * Apache with `mod_rewrite` + `mod_authz_core`, or Nginx
@@ -329,6 +321,10 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 0.20.2 =
+
+* **Changed:** the minimum PHP version is now 8.2 (was 8.4).
+
 = 0.20.1 =
 
 * **Fixed:** downloads in a subcategory of a restricted category now follow that restriction; existing downloads are updated once after the update.
@@ -576,6 +572,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.20.2 =
+Now runs on PHP 8.2 and newer (was 8.4). No other changes, no database changes.
 
 = 0.20.1 =
 Downloads in a subcategory of a restricted category now follow that restriction (updated once after the update). "External links only" is enforced everywhere. Recommended.

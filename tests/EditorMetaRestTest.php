@@ -110,7 +110,10 @@ class EditorMetaRestTest extends WP_UnitTestCase {
 		);
 
 		$this->assertSame( '', get_post_meta( $this->download, '_isoft_fmf_author_url', true ) );
-		$this->assertSame( '<p>Fixed</p>alert(1)', get_post_meta( $this->download, '_isoft_fmf_changelog', true ) );
+		// The script tag goes; WordPress 7.2 also drops its text (7.1 kept it).
+		$changelog = get_post_meta( $this->download, '_isoft_fmf_changelog', true );
+		$this->assertStringStartsWith( '<p>Fixed</p>', $changelog );
+		$this->assertStringNotContainsString( '<script', $changelog );
 
 		update_post_meta( $this->download, '_isoft_fmf_author_url', 'https://example.org/a' );
 		$this->assertSame( 'https://example.org/a', get_post_meta( $this->download, '_isoft_fmf_author_url', true ) );
