@@ -4,7 +4,11 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
 
 ## [Unreleased] (1.0.0)
 
-0.20.1 plus one change (owner, 2026-12-07).
+0.20.1 plus two changes (owner, 2026-12-07 and 2026-12-10).
+
+### Changed
+
+- **Minimum PHP lowered from 8.4 to 8.2** (plugin header, readme, the early version guard in the main file). Nothing in the plugin needed 8.4: the 8.4 `new X()->method()` syntax it was raised for was rewritten for the WordPress.org review long ago. The only newer construct left, a typed class constant in `ISOFT_FMF_Category_Acl` (8.3), is now untyped. CI lints every file and runs PHPUnit on 8.2 as well as 8.4. `composer.json` requires `>=8.2` and pins the platform to 8.2 so the dev lock installs on both.
 
 ### Added
 

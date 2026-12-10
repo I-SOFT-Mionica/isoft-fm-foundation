@@ -3,7 +3,7 @@ Contributors: chillic
 Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
-Requires PHP: 8.4
+Requires PHP: 8.2
 Stable tag: 0.20.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -69,7 +69,7 @@ The filesystem **is** the source of truth. Moving a download to a different cate
 
 = Server requirements =
 
-* PHP 8.4 or higher
+* PHP 8.2 or higher
 * WordPress 6.7 or higher
 * MySQL 5.7+ or MariaDB 10.3+
 * Apache with `mod_rewrite` + `mod_authz_core`, or Nginx
