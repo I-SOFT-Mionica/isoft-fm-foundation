@@ -2,7 +2,7 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
-## [Unreleased] (0.20.2)
+## [0.20.2] — 2026-12-10
 
 Lowers the minimum PHP version (owner, 2026-12-10); ships as a 0.20.x so a full stability week runs on PHP 8.2 before 1.0.0.
 
