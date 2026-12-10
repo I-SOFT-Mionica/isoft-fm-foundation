@@ -21,7 +21,7 @@
 	<arg value="sp"/>
 
 	<config name="minimum_supported_wp_version" value="6.6"/>
-	<config name="testVersion" value="8.2-"/>
+	<config name="testVersion" value="8.4-"/>
 
 	<rule ref="WordPress">
 		<!-- Docblock noise: not required for WP.org submission. -->

@@ -22,8 +22,8 @@ A WordPress plugin (slug `isoft-fm-foundation`, internal prefix `isoft_fmf` / `I
 | Task | Command |
 |---|---|
 | Build the distributable zip | `cd .. && python build.py` → writes `../isoft-fm-foundation-<ver>.zip` |
-| Run PHPCS | `vendor/bin/phpcs --standard=phpcs.xml.dist` (PHP 8.2+) |
-| Run PHPUnit | `vendor/bin/phpunit` (PHP 8.2+ and `tests/wp-tests-config.php`; CI runs 8.2 and 8.4) |
+| Run PHPCS | `vendor/bin/phpcs --standard=phpcs.xml.dist` (needs PHP 8.4) |
+| Run PHPUnit | `vendor/bin/phpunit` (needs PHP 8.4 + `tests/wp-tests-config.php`) |
 | Rebuild block bundles | `npm install && npm run build` |
 | Watch CI for current commit | `gh run list --commit $(git rev-parse HEAD)` then `gh run watch <id> --exit-status` |
 | Deploy to WP.org | Actions → **Deploy to WordPress.org** → Run workflow → enter version |
