@@ -4,11 +4,25 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
 
 ## [Unreleased] (1.0.0)
 
-0.20.1 plus one change (owner, 2026-12-07).
+0.20.2 plus one change (owner, 2026-12-07).
 
 ### Added
 
 - **Download log entry numbers:** the log screen shows each entry's permanent number (`id`, never changed or reused, also after retention purges) in a new "#" column, so an entry can be quoted. Searching `#<number>` finds that entry (`ISOFT_FMF_Log_Access::page()`). The Date column sorts both ways: `GET /logs` takes `order` (`desc` default, `asc`), ties broken by `id`.
+
+## [0.20.2] — 2026-12-10
+
+Lowers the minimum PHP version (owner, 2026-12-10); ships as a 0.20.x so a full stability week runs on PHP 8.2 before 1.0.0.
+
+### Changed
+
+- **Minimum PHP lowered from 8.4 to 8.2** (plugin header, readme, the early version guard in the main file). Nothing in the plugin needed 8.4: the 8.4 `new X()->method()` syntax it was raised for was rewritten for the WordPress.org review long ago. The only newer construct left, a typed class constant in `ISOFT_FMF_Category_Acl` (8.3), is now untyped. `composer.json` requires `>=8.2` and pins the platform to 8.2 so the dev lock installs on both (doctrine/instantiator 2.0.0).
+
+### Tests and CI
+
+- PHPUnit runs on PHP 8.2 and 8.4 and lints every file on both; the 8.4 leg keeps the check name `test` that `main` requires.
+- Three kses assertions no longer depend on WordPress 7.1's output: 7.2 writes attributes in a different order and drops the text inside a `<script>` tag. Foundation's output is unaffected.
+
 ## [0.20.1] — 2026-12-08
 
 Fixes from an external review of 0.20.0 (five of its seven points confirmed; `window.isoftFmfAdminUrl` is already set before the admin shell renders, and core's `a` allowlist already has `download`), plus one found while checking them.

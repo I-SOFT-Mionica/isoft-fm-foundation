@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 
 class ISOFT_FMF_Category_ACL {
 
-	private const string USER_META_KEY = '_isoft_fmf_allowed_categories';
+	private const USER_META_KEY = '_isoft_fmf_allowed_categories';
 
 	/**
 	 * Persistent-cache group for the resolved (expanded) allowed-category

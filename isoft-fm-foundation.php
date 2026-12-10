@@ -3,7 +3,7 @@
  * Plugin Name: I-Soft File Manager: Foundation
  * Plugin URI:  https://github.com/I-SOFT-Mionica/isoft-fm-foundation
  * Description: Hierarchical file download manager — categories, multi-file entries, secure download handler, audit logging, and role-based access control.
- * Version:     0.20.1
+ * Version:     0.20.2
  * Author:      I-SOFT Mionica
  * Author URI:  https://github.com/I-SOFT-Mionica
  * License:     GPL v2 or later
@@ -11,17 +11,17 @@
  * Text Domain: isoft-fm-foundation
  * Domain Path: /languages
  * Requires at least: 6.7
- * Requires PHP:      8.4
+ * Requires PHP:      8.2
  */
 
 defined( 'ABSPATH' ) || exit;
 
-// The rest of the plugin needs PHP 8.4 and older PHP cannot even read it.
+// The rest of the plugin needs PHP 8.2 and older PHP cannot even read it.
 // WordPress checks "Requires PHP" only when the plugin is activated from
 // the Plugins screen: a copy put in place by FTP, or a host moving the site
 // to an older PHP, would stop every page. Say so, and load nothing else.
 // This file itself must stay readable by old PHP down to this point.
-if ( version_compare( PHP_VERSION, '8.4', '<' ) ) {
+if ( version_compare( PHP_VERSION, '8.2', '<' ) ) {
 	add_action(
 		'admin_notices',
 		static function () {
@@ -32,7 +32,7 @@ if ( version_compare( PHP_VERSION, '8.4', '<' ) ) {
 				sprintf(
 					/* translators: 1: required PHP version, 2: the server's PHP version. */
 					__( 'I-Soft File Manager: Foundation needs PHP %1$s or newer. This server runs PHP %2$s, so the plugin is not loaded. Ask your host to update PHP.', 'isoft-fm-foundation' ),
-					'8.4',
+					'8.2',
 					PHP_VERSION
 				)
 			) . '</p></div>';
@@ -41,7 +41,7 @@ if ( version_compare( PHP_VERSION, '8.4', '<' ) ) {
 	return;
 }
 
-const ISOFT_FMF_VERSION = '0.20.1';
+const ISOFT_FMF_VERSION = '0.20.2';
 define( 'ISOFT_FMF_PLUGIN_FILE', __FILE__ );
 define( 'ISOFT_FMF_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ISOFT_FMF_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

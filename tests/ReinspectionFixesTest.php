@@ -64,7 +64,8 @@ class ReinspectionFixesTest extends WP_UnitTestCase {
 		);
 		$this->assertStringContainsString( '<strong>Terms</strong>', $html );
 		$this->assertStringContainsString( '<li>One</li>', $html );
-		$this->assertMatchesRegularExpression( '/<div id="isoft-fmf-agree-content-\d+" class="isoft-fmf-agree-content" hidden/', $html );
+		// Attribute order differs between WordPress 7.1 and 7.2.
+		$this->assertMatchesRegularExpression( '/<div(?=[^>]*\sid="isoft-fmf-agree-content-\d+")(?=[^>]*\sclass="isoft-fmf-agree-content")(?=[^>]*\shidden[\s>])/', $html );
 	}
 
 	// 1. Pending categories in the single-download shortcodes -------------
