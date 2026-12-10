@@ -31,7 +31,7 @@ vendor/bin/phpunit --filter FooTest      # one class
 vendor/bin/phpunit --filter test_x       # one method, across all classes
 \```
 
-Needs PHP 8.4 and `tests/wp-tests-config.php` (copy from `wp-tests-config-sample.php` and fill DB creds). Local PHP is often 8.2 or 8.3 — when that's the case, push to CI and use the workflow run as your test runner.
+Needs PHP 8.2+ (the plugin minimum; CI runs 8.2 and 8.4) and `tests/wp-tests-config.php` (copy from `wp-tests-config-sample.php` and fill DB creds). Without a local test database, push to CI and use the workflow run as your test runner.
 
 ## Fixture patterns
 

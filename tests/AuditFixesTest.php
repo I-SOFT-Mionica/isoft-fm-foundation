@@ -205,8 +205,13 @@ class AuditFixesTest extends WP_UnitTestCase {
 
 	public function test_agreement_container_survives_kses(): void {
 		$html = '<div id="isoft-fmf-agree-content-1" class="isoft-fmf-agree-content" hidden>Terms</div>';
-		$allowed = isoft_fmf_allowed_html();
-		$this->assertSame( $html, wp_kses( $html, $allowed ) );
+		$out  = wp_kses( $html, isoft_fmf_allowed_html() );
+
+		// WordPress 7.2 may reorder attributes; each must survive.
+		$this->assertStringContainsString( 'id="isoft-fmf-agree-content-1"', $out );
+		$this->assertStringContainsString( 'class="isoft-fmf-agree-content"', $out );
+		$this->assertMatchesRegularExpression( '/<div[^>]*\shidden[\s>]/', $out );
+		$this->assertStringContainsString( '>Terms</div>', $out );
 	}
 
 	public function test_changing_a_slug_queues_a_rewrite_flush(): void {

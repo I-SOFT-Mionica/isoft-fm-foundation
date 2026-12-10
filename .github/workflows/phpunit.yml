@@ -11,7 +11,14 @@ permissions:
 
 jobs:
   test:
+    # main requires a check named "test": the 8.4 leg keeps that name.
+    # 8.2 is the plugin's minimum (Requires PHP).
+    name: ${{ matrix.php == '8.4' && 'test' || format('test (PHP {0})', matrix.php) }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
 
     services:
       mysql:
@@ -32,10 +39,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup PHP 8.4
+      - name: Setup PHP ${{ matrix.php }}
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.4'
+          php-version: ${{ matrix.php }}
           extensions: mbstring, mysqli, dom, json, libxml, tokenizer, xml, xmlwriter, fileinfo, zip, imagick
           coverage: none
           tools: composer:v2
@@ -45,6 +52,9 @@ jobs:
           sudo apt-get install -y -qq ghostscript > /dev/null
           for f in /etc/ImageMagick-*/policy.xml; do sudo sed -i -e '/domain="coder".*PDF/d' -e 's/pattern="{GIF,JPEG,PNG,WEBP}"/pattern="{GIF,JPEG,PNG,WEBP,PDF}"/' "$f"; done
           grep -hE 'domain="(coder|resource)"' /etc/ImageMagick-*/policy.xml || true
+
+      - name: Every file parses on this PHP
+        run: git ls-files -z '*.php' | xargs -0 -n1 php -l > /dev/null
 
       - name: Wait for MySQL
         run: |

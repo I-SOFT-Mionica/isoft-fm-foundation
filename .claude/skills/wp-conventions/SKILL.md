@@ -129,21 +129,17 @@ For alignment / spacing warnings on files you actually touched, run `phpcbf` sco
 vendor/bin/phpcbf --standard=phpcs.xml.dist <file1> <file2> …
 \```
 
-### Running PHPCS locally with system PHP 8.2
+### Running PHPCS locally
 
-Composer's lock file pins `php >= 8.4`, so `vendor/bin/phpcs` aborts on local PHP 8.2 with a platform_check fatal. Temporary workaround for a one-off lint run without bumping local PHP:
+The plugin minimum is PHP 8.2 and `composer.json` pins the platform to 8.2, so `vendor/bin/phpcs` runs on any local PHP 8.2+ (no platform_check workaround since 1.0.0). Do not use syntax newer than 8.2 (typed class constants, `new X()->method()`, property hooks); CI lints every file on 8.2.
 
 \```bash
-cp vendor/composer/platform_check.php vendor/composer/platform_check.php.bak
-printf '<?php\n' > vendor/composer/platform_check.php
 vendor/bin/phpcs --standard=phpcs.xml.dist --no-colors -q --report=full --exclude=Generic.Files.LineEndings --ignore=blocks/build/*
-mv vendor/composer/platform_check.php.bak vendor/composer/platform_check.php
 \```
 
 - `--exclude=Generic.Files.LineEndings` strips noise from CRLF files (Windows checkout; CI runs on LF).
 - `--ignore=blocks/build/*` skips wp-scripts-generated asset.php files — they fail single-line-array sniffs but are gitignored, so CI never sees them.
 - The CI workflow runs with `-q`, so warnings (alignment, `unlink`, `file_put_contents`) don't fail the build — only `ERROR` rows do. Focus the local pass on errors first.
-- Always restore `platform_check.php` afterwards; leaving it blank silently breaks future composer installs.
 
 ## Plugin Check traps that keep recurring
 
