@@ -23,7 +23,7 @@ class OutsideLinkCountedTest extends WP_UnitTestCase {
 		);
 		wp_set_object_terms( $this->download_id, array( $this->category_id ), 'isoft_fmf_category' );
 		$this->file_id = (int) isoft_fmf_add_external_link( $this->download_id, 'https://example.org/form.pdf' );
-		ISOFT_FMF_Access_Control::recompute_effective_role( $this->download_id );
+		( new ISOFT_FMF_Access_Control() )->recompute_effective_role( $this->download_id );
 	}
 
 	/** @return array<string, array{0: string}> */
