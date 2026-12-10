@@ -2,6 +2,14 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (1.0.0)
+
+0.20.3 plus one change (owner, 2026-12-07).
+
+### Added
+
+- **Download log entry numbers:** the log screen shows each entry's permanent number (`id`, never changed or reused, also after retention purges) in a new "#" column, so an entry can be quoted. Searching `#<number>` finds that entry (`ISOFT_FMF_Log_Access::page()`). The Date column sorts both ways: `GET /logs` takes `order` (`desc` default, `asc`), ties broken by `id`.
+
 ## [0.20.3] — 2026-12-10
 
 Reported by a site on 0.20.2 (2026-12-10), corroborated by the tester.
