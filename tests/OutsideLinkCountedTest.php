@@ -60,4 +60,21 @@ class OutsideLinkCountedTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'target="_blank"', $html );
 		$this->assertStringNotContainsString( ' download ', $html );
 	}
+
+	public function test_the_new_tab_setting_survives_the_agreement_dialog(): void {
+		update_post_meta( $this->download_id, '_isoft_fmf_require_agree', 1 );
+		update_post_meta( $this->download_id, '_isoft_fmf_agree_text', 'Terms' );
+
+		update_option( 'isoft_fmf_external_link_target', '_blank' );
+		$button = do_shortcode( '[isoft_fmf_button file_id="' . $this->file_id . '"]' );
+		$card   = do_shortcode( '[isoft_fmf_download id="' . $this->download_id . '"]' );
+		$this->assertMatchesRegularExpression( '/<a [^>]*isoft-fmf-requires-agree[^>]*target="_blank"|<a [^>]*target="_blank"[^>]*isoft-fmf-requires-agree/s', $button );
+		$this->assertMatchesRegularExpression( '/<a [^>]*target="_blank"[^>]*isoft-fmf-requires-agree/s', $card );
+
+		update_option( 'isoft_fmf_external_link_target', '_self' );
+		$button = do_shortcode( '[isoft_fmf_button file_id="' . $this->file_id . '"]' );
+		$card   = do_shortcode( '[isoft_fmf_download id="' . $this->download_id . '"]' );
+		$this->assertStringNotContainsString( 'target="_blank"', $button );
+		$this->assertStringNotContainsString( 'target="_blank"', $card );
+	}
 }

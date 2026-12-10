@@ -748,6 +748,10 @@ class ISOFT_FMF_Shortcodes {
 		// access, records the download and redirects to the outside address
 		// (as the full card and the default list already do).
 
+		// Outside links open where the admin chose (same tab or a new one),
+		// also after the agreement dialog.
+		$new_tab = 'external' === $file->file_type && '_blank' === get_option( 'isoft_fmf_external_link_target', '_blank' );
+
 		if ( null !== $agreement ) {
 			// Hidden div holds the agreement content for the modal JS to pick up
 			$hidden_id = 'isoft-fmf-agree-content-' . (int) $file->id;
@@ -757,6 +761,7 @@ class ISOFT_FMF_Shortcodes {
 				. $agreement['text']
 				. '</div>'
 				. '<a href="' . esc_url( $url ) . '" class="' . esc_attr( $class ) . ' isoft-fmf-requires-agree"'
+				. ( $new_tab ? ' target="_blank" rel="noopener nofollow"' : ' rel="nofollow"' )
 				. ' data-agree-content="' . esc_attr( '#' . $hidden_id ) . '"'
 				. ' data-agree-title="' . esc_attr( $agreement['title'] ) . '">'
 				. '<span class="dashicons dashicons-download"></span>'
@@ -771,10 +776,8 @@ class ISOFT_FMF_Shortcodes {
 		// the download silently fails. External links don't get `download`
 		// (browsers ignore it cross-origin) and instead respect the admin's
 		// "External link target" preference for same-tab vs new-tab.
-		$is_external = 'external' === $file->file_type;
-		if ( $is_external ) {
-			$ext_target  = get_option( 'isoft_fmf_external_link_target', '_blank' );
-			$extra_attrs = '_blank' === $ext_target
+		if ( 'external' === $file->file_type ) {
+			$extra_attrs = $new_tab
 				? ' target="_blank" rel="noopener nofollow"'
 				: ' rel="nofollow"';
 		} else {

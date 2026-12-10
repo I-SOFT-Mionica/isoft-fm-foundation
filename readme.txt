@@ -320,6 +320,7 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 = 0.20.3 =
 
 * **Fixed:** download buttons, compact embeds and table lists did not count downloads of files that link to another website.
+* **Fixed:** after agreeing to a licence, a link to another website opened in the same tab even when set to open in a new one.
 
 = 0.20.2 =
 
