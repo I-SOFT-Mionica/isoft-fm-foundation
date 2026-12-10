@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.20.2
+Stable tag: 0.20.3-dev
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,17 +16,13 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 0.20.3 =
+
+**Every download counts, also links to other websites.** A download button, a compact embed or a table list that points to a file on another website now counts the click, as the full download card and the standard list always did.
+
 = What's new in 0.20.2 =
 
 **Runs on PHP 8.2 and newer.** Foundation used to ask for PHP 8.4. It now works on PHP 8.2 and 8.3 as well, so more hosts can run it without a server upgrade. Nothing else changes.
-
-= What's new in 0.20.1 =
-
-**Subcategories keep their parent's restriction.** A download in a subcategory of a members-only category is now members-only too, as the category itself already was in lists and menus. Downloads already on your site are brought in line once, right after the update.
-
-**"External links only" means only external links.** Buttons placed with shortcodes, and the ZIP link, no longer offer the local copy you chose to keep as a backup.
-
-**Smaller fixes.** The statistics chart shows on first load instead of after Refresh, file recovery in Broken Links never takes a file that belongs to another download, and links without a query string keep non-Latin names readable.
 
 = Key features =
 
@@ -321,6 +317,10 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 0.20.3 =
+
+* **Fixed:** download buttons, compact embeds and table lists did not count downloads of files that link to another website.
+
 = 0.20.2 =
 
 * **Changed:** the minimum PHP version is now 8.2 (was 8.4).
@@ -572,6 +572,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.20.3 =
+Downloads of files on other websites are now counted from buttons and table lists too. No database changes.
 
 = 0.20.2 =
 Now runs on PHP 8.2 and newer (was 8.4). No other changes, no database changes.

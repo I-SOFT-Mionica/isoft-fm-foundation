@@ -744,9 +744,9 @@ class ISOFT_FMF_Shortcodes {
 			return '<span class="isoft-fmf-file-missing-label">' . esc_html( isoft_fmf_unavailable_label() ) . '</span>';
 		}
 
-		if ( 'external' === $file->file_type ) {
-			$url = esc_url( $file->external_url );
-		}
+		// Outside links also go through the download handler, which checks
+		// access, records the download and redirects to the outside address
+		// (as the full card and the default list already do).
 
 		if ( null !== $agreement ) {
 			// Hidden div holds the agreement content for the modal JS to pick up

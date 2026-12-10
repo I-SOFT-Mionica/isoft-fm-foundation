@@ -2,6 +2,14 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (0.20.3)
+
+Reported by a site on 0.20.2 (2026-12-10), corroborated by the tester.
+
+### Fixed
+
+- **Outside links were not counted** in `[isoft_fmf_button]`, `[isoft_fmf_download style="button-only|compact"]` and `[isoft_fmf_list layout="table"]`: `ISOFT_FMF_Shortcodes::render_download_button()` replaced the counted address (`isoft_fmf_get_download_url()`) with the file's `external_url`, so the click never reached the download handler. It now keeps the counted address; the handler checks access, records the download and redirects, as the full card and the default list always did. The outside link's target (`isoft_fmf_external_link_target`) is unchanged. Present since the first version. Tests: `tests/OutsideLinkCountedTest.php`.
+
 ## [0.20.2] — 2026-12-10
 
 Lowers the minimum PHP version (owner, 2026-12-10); ships as a 0.20.x so a full stability week runs on PHP 8.2 before 1.0.0.
