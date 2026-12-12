@@ -42,6 +42,7 @@ $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}isoft_fmf_files" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}isoft_fmf_download_log" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}isoft_fmf_download_daily" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}isoft_fmf_licenses" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}isoft_fmf_search" );
 // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange
 
 // Delete the categories and tags with their term meta. An inactive plugin
@@ -118,6 +119,9 @@ $options = array(
 	'isoft_fmf_public_api_enabled',
 	'isoft_fmf_public_api_cache_ttl',
 	'isoft_fmf_clean_links',
+	'isoft_fmf_search_index_version',
+	'isoft_fmf_search_rebuild_cursor',
+	'isoft_fmf_search_queue',
 	'isoft_fmf_clean_links_base',
 	'isoft_fmf_clean_links_old_bases',
 	'isoft_fmf_recompute_subcategory_roles',

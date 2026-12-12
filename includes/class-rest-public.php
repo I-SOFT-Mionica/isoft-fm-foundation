@@ -151,6 +151,43 @@ class ISOFT_FMF_Rest_Public {
 
 		register_rest_route(
 			self::NS,
+			'/public/search',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'search' ),
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'q'                     => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'category'              => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
+					),
+					'include_subcategories' => array(
+						'type'    => 'boolean',
+						'default' => true,
+					),
+					'page'                  => array(
+						'type'    => 'integer',
+						'default' => 1,
+						'minimum' => 1,
+					),
+					'per_page'              => array(
+						'type'    => 'integer',
+						'default' => 10,
+						'minimum' => 1,
+						'maximum' => ISOFT_FMF_Search::MAX_PER_PAGE,
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
 			'/public/info',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -171,6 +208,28 @@ class ISOFT_FMF_Rest_Public {
 				'schema' => array( $this, 'category_collection_schema' ),
 			)
 		);
+	}
+
+	/**
+	 * GET /public/search: isoft_fmf_search() over HTTP. The body is the
+	 * items; X-WP-Total and X-WP-TotalPages carry the paging.
+	 */
+	public function search( WP_REST_Request $request ): WP_REST_Response {
+		$per_page = (int) $request['per_page'];
+		$result   = isoft_fmf_search(
+			(string) $request['q'],
+			array(
+				'per_page'              => $per_page,
+				'page'                  => (int) $request['page'],
+				'category'              => (int) $request['category'],
+				'include_subcategories' => (bool) $request['include_subcategories'],
+			)
+		);
+
+		$response = new WP_REST_Response( $result['items'] );
+		$response->header( 'X-WP-Total', (string) $result['total'] );
+		$response->header( 'X-WP-TotalPages', (string) (int) ceil( $result['total'] / max( 1, $per_page ) ) );
+		return $this->with_cache_headers( $response, $request );
 	}
 
 	public function list_downloads( WP_REST_Request $request ): WP_REST_Response {
@@ -225,7 +284,14 @@ class ISOFT_FMF_Rest_Public {
 			$args['tax_query'] = $tax_query;
 		}
 		if ( '' !== (string) $request['search'] ) {
-			$args['s'] = (string) $request['search'];
+			// The same matching as isoft_fmf_search(): both scripts, word starts.
+			$words = ISOFT_FMF_Search::words( (string) $request['search'] );
+			if ( $words ) {
+				ISOFT_FMF_Search::flush();
+				$args[ ISOFT_FMF_Search::QUERY_VAR ] = $words;
+			} else {
+				$args['post__in'] = array( 0 );
+			}
 		}
 
 		/*
