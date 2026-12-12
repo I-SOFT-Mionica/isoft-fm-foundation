@@ -289,6 +289,8 @@ class ISOFT_FMF_Rest_Public {
 			if ( $words ) {
 				ISOFT_FMF_Search::flush();
 				$args[ ISOFT_FMF_Search::QUERY_VAR ] = $words;
+				// Reads the search index too, which WordPress's query cache does not track.
+				$args['cache_results'] = false;
 			} else {
 				$args['post__in'] = array( 0 );
 			}

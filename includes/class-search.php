@@ -238,6 +238,10 @@ final class ISOFT_FMF_Search {
 			'posts_per_page'      => -1,
 			'no_found_rows'       => true,
 			'ignore_sticky_posts' => true,
+			// WordPress caches query results and invalidates them on post
+			// changes only; this query also reads the index (a renamed
+			// category changes no post), so it must never be served cached.
+			'cache_results'       => false,
 			'orderby'             => 'date',
 			'order'               => 'DESC',
 			self::QUERY_VAR       => $words,

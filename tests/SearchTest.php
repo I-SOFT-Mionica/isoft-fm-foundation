@@ -10,6 +10,9 @@ class SearchTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		update_option( 'isoft_fmf_default_access_role', 'public' );
+		// Earlier test classes leave changes behind that no request end ever
+		// flushed; start from none so this class's downloads are indexed first.
+		( new ReflectionProperty( ISOFT_FMF_Search::class, 'dirty' ) )->setValue( null, array() );
 		$this->category_id = $this->category( 'Одлуке ' . wp_generate_password( 4, false ) );
 	}
 
@@ -209,7 +212,8 @@ class SearchTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_search_form_uses_the_same_matching(): void {
-		$this->download( 'Решење о упису' );
+		$id = $this->download( 'Решење о упису' );
+		isoft_fmf_add_external_link( $id, 'https://example.org/upis.pdf', array( 'title' => 'Решење о упису' ) );
 		$_GET['isoft_fmf_s'] = 'resenje';
 
 		$html = do_shortcode( '[isoft_fmf_search]' );
@@ -239,6 +243,7 @@ class SearchTest extends WP_UnitTestCase {
 	public function test_a_rebuild_indexes_every_download(): void {
 		global $wpdb;
 		$id = $this->download( 'Стари уговор' );
+		ISOFT_FMF_Search::flush();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Test: empty the index.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', ISOFT_FMF_Search::table() ) );
 		$this->assertSame( array(), $this->ids( 'ugovor' ) );
