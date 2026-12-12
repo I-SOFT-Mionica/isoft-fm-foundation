@@ -166,6 +166,9 @@ add_action(
 		// One change hook (isoft_fmf_content_changed) for builds and caches.
 		( new ISOFT_FMF_Change_Announcer() )->register_hooks();
 
+		// Download search in both scripts, and its index.
+		( new ISOFT_FMF_Search() )->register_hooks();
+
 		// The download log in WordPress's personal data export and erasure.
 		( new ISOFT_FMF_Privacy() )->register_hooks();
 

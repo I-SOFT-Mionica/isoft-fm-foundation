@@ -73,6 +73,67 @@ Set the counters themselves with `isoft_fmf_set_download_count()`. **Retention:*
 
 Off by default (Settings > Advanced, needs pretty permalinks). When on, `isoft_fmf_get_download_url()` returns `/<base>/<file id>/<file name>` and `isoft_fmf_get_bundle_url()` `/<base>/zip/<download id>/<slug>.zip`; `<base>` is a setting (`isoft_fmf_clean_links_base()`, default `file`). Only the ID matters, the name is for people and browsers. Classic `?isoft_fmf_download=` links keep working, and so do links under the last five earlier bases after the setting changes. A download that needs a token keeps `?nonce=` on the clean path. Every gate (access, hotlink, user agent, rate limit) runs as before. `isoft_fmf_clean_links_enabled()` says whether it is on.
 
+## Search (feature `search`, 1.1.0)
+
+`isoft_fmf_search( string $q, array $args = array() ): array` searches the downloads the current visitor may open. Check `isoft_fmf_has_feature( 'search' )` first.
+
+- **Arguments**, all optional:
+  - `per_page`: 1 to 50, default 10;
+  - `page`: 1-based;
+  - `category`: a term ID; 0 means all;
+  - `include_subcategories`: with `category`; default true.
+
+  There is no user argument: results are always for the current visitor.
+- **Returns** `array( 'total' => int, 'items' => array )`, one item per download, best first. Each item has:
+  - `id`, `title` (as stored, not escaped), `url` (the download's page);
+  - `excerpt`: plain text, at most 200 characters;
+  - `date`: ISO 8601, site time zone;
+  - `score`: higher is better; compare within one call only;
+  - `matched_in`: a subset of `title`, `description`, `file_name`, `category`, `tag`;
+  - `categories`: each with `id`, `name` and `url`;
+  - `files`: each with `id`, `name` and `url`, where `url` is the counted link from `isoft_fmf_get_download_url()`. Mirrors are left out.
+
+  An empty or 1-character query returns `total` 0 and no items. It never returns a WP_Error.
+- **Access:** the same rules as the listings. That covers access roles, the category ACL, pending categories hidden and published only. `total` counts only those. The matching runs inside an ordinary `WP_Query`, so language plugins filter it as they filter the listings.
+- **Matching:** text and query are normalised the same way:
+  1. lower case;
+  2. Cyrillic to Latin;
+  3. `č ć → c`, `š → s`, `ž → z`, `đ → dj` (so `dž → dz`);
+  4. anything not a letter or digit becomes a space.
+
+  Every query word of 2 characters or more must match the start of a word in one of these, which need not be the same for every word:
+  - the title;
+  - the description (content and excerpt);
+  - an attached file's title or name;
+  - the name of a category or tag the download is filed under directly.
+
+  So `resenje`, `rešenje` and `решење` find the same downloads.
+- **Order:** a title hit outranks the rest, and a whole word outranks a word start. On a tie, the newer download comes first. Only the order is promised.
+- **Filters for add-ons:**
+  - `isoft_fmf_search_item( array $item, WP_Post $post )` adds keys to a result, under the add-on's own name. Foundation's keys keep Foundation's values.
+  - `isoft_fmf_search_score( int $score, WP_Post $post, string $q )` raises or lowers a score before sorting and paging. It cannot add results or bring back one the visitor may not see.
+- **Over HTTP:** `GET /isoft-fm-foundation/v1/public/search?q=&per_page=&page=&category=&include_subcategories=` returns the items as the body, with `X-WP-Total` and `X-WP-TotalPages`. It is only available while the public API is on.
+- **Foundation's own search:** the search form (`[isoft_fmf_search]`, also the list's `show_search`) and the `search` parameter of `GET /public/downloads` use the same matching. The latter keeps the order it is asked for.
+- **The index** (`{prefix}isoft_fmf_search`) follows every `isoft_fmf_content_changed`, also while announcements are suspended, and category and tag renames and deletions. A new or outdated index is rebuilt in budgeted chunks:
+  - on admin requests;
+  - after the daily cron;
+  - from Settings > Maintenance;
+  - with `wp isoft-fmf search-index rebuild`.
+
+  Until a rebuild finishes, downloads not yet indexed are not found.
+
+## Adding to Foundation's pages (1.1.0)
+
+- **Cards and lists:** action `isoft_fmf_card_meta_extras( WP_Post $post )`, in the card's meta line.
+- **Single download page:** action `isoft_fmf_single_download_extras( WP_Post $post )`, at the end of Foundation's details inside `.isoft-fmf-single-download`. Print your own escaped section with your own classes.
+- **Which downloads a list shows:** filter `isoft_fmf_listing_query_args( array $query_args, array $atts )` for `[isoft_fmf_list]` and the list block. For an attribute of your own, two steps:
+  1. **Shortcode:** accept the attribute through WordPress's `shortcode_atts_isoft_fmf_list` filter. Then it is in `$atts`.
+  2. **List block:** register the attribute on `isoft-fm-foundation/download-list`:
+     - in PHP, with `register_block_type_args`;
+     - in the editor, with `blocks.registerBlockType`.
+
+     Then map it to a shortcode attribute with the filter `isoft_fmf_list_block_atts( array $atts, array $attributes, ?WP_Block $block )`. Values must be scalars, square brackets are removed, and Foundation's own attributes keep Foundation's values.
+
 ## What counts as public
 
 One rule, so front ends, gateways and extensions never re-implement it:
@@ -85,7 +146,7 @@ The public REST API applies the same rule: downloads under a pending category ar
 
 ## Feature detection
 
-In PHP: `isoft_fmf_features(): string[]` and `isoft_fmf_has_feature( $feature ): bool`. Over HTTP: `GET /isoft-fm-foundation/v1/public/info` (only while the public API is on) returns `name`, `version`, `api` (1), the same `features` and a few public `settings`. Identifiers: `public_api`, `gates`, `record_downloads`, `record_idempotency`, `content_changed`, `pending_categories`, `unavailable_files`, `category_path`, `public_rule`, `attach_file`, `pre_attach_veto`, `file_state`, `thumbnail_sizes`, `task_budget`, `create_category`, `draft_slug`, `set_download_count`, `attention_screen`, `remote_files`, `license_api`, `external_link`, `range_requests`, `download_license`, `public_remote_file`, `remote_416`, `file_info`, `replace_file`, `library_read`, `library_write`, `download_meta`, `log_transfer`, `privacy_tools`, `updated_mark`, `clean_links`, `access_info`. They are only ever added. Filter `isoft_fmf_features` (extensions add identifiers prefixed with their slug). Test features, not version numbers.
+In PHP: `isoft_fmf_features(): string[]` and `isoft_fmf_has_feature( $feature ): bool`. Over HTTP: `GET /isoft-fm-foundation/v1/public/info` (only while the public API is on) returns `name`, `version`, `api` (1), the same `features` and a few public `settings`. Identifiers: `public_api`, `gates`, `record_downloads`, `record_idempotency`, `content_changed`, `pending_categories`, `unavailable_files`, `category_path`, `public_rule`, `attach_file`, `pre_attach_veto`, `file_state`, `thumbnail_sizes`, `task_budget`, `create_category`, `draft_slug`, `set_download_count`, `attention_screen`, `remote_files`, `license_api`, `external_link`, `range_requests`, `download_license`, `public_remote_file`, `remote_416`, `file_info`, `replace_file`, `library_read`, `library_write`, `download_meta`, `log_transfer`, `privacy_tools`, `updated_mark`, `clean_links`, `access_info`, `search`. They are only ever added. Filter `isoft_fmf_features` (extensions add identifiers prefixed with their slug). Test features, not version numbers.
 
 A download's `thumbnail` carries `sizes`: every generated size plus `full`, each with `width`, `height`, `mime_type`, `source_url`, in the shape of WordPress' REST `media_details.sizes`.
 

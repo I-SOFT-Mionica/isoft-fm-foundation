@@ -1113,6 +1113,7 @@ function isoft_fmf_features(): array {
 		'updated_mark',
 		'clean_links',
 		'access_info',
+		'search',
 	);
 
 	/**
@@ -1123,6 +1124,36 @@ function isoft_fmf_features(): array {
 	 */
 	$features = (array) apply_filters( 'isoft_fmf_features', $features );
 	return array_values( array_unique( array_map( 'strval', $features ) ) );
+}
+
+/**
+ * Search downloads the current visitor may open (feature `search`, 1.1.0).
+ *
+ * Cyrillic, Latin and Latin without diacritics match alike: text and query
+ * are lower-cased, transliterated to Latin and stripped of č ć š ž đ
+ * (đ → dj). Every query word (2 characters or more) must match the start of
+ * a word in the title, the description, an attached file's name, or the
+ * name of a category or tag the download is filed under directly.
+ *
+ * Order: title hits first, whole words over word starts, newer first on a
+ * tie. Only the order is promised, not the score values.
+ *
+ * Foundation's own search form, the list's search box and the public REST
+ * API's `search` parameter use the same matching.
+ *
+ * @param string               $q    Free-text query.
+ * @param array<string, mixed> $args {
+ *     @type int  $per_page              1 to 50, default 10.
+ *     @type int  $page                  1-based, default 1.
+ *     @type int  $category              Term ID; 0 (default) means all.
+ *     @type bool $include_subcategories With category; default true.
+ * }
+ * @return array{total: int, items: array<int, array<string, mixed>>} Each item: id, title,
+ *         url, excerpt, date (ISO 8601), score, matched_in (title, description, file_name,
+ *         category, tag), categories (id, name, url), files (id, name, url: the counted link).
+ */
+function isoft_fmf_search( string $q, array $args = array() ): array {
+	return ISOFT_FMF_Search::search( $q, $args );
 }
 
 /**
@@ -2114,6 +2145,9 @@ function isoft_fmf_record_download( int $file_id, array $context = array() ): ?i
  * @param int    $object_id   Download post ID, license ID or term ID.
  */
 function isoft_fmf_content_changed( string $object_type, int $object_id ): void {
+	// The search index follows every change, also while announcements are held back.
+	ISOFT_FMF_Search::note( $object_type, $object_id );
+
 	$state = &isoft_fmf_content_changed_state();
 
 	if ( $state['suspended'] > 0 ) {

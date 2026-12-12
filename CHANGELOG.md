@@ -2,6 +2,26 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (1.1.0, branch dev/1.1)
+
+### Added
+
+- **Search in both scripts** (feature `search`):
+  - `isoft_fmf_search( $q, $args )` returns ranked, access-filtered results for the current visitor. Cyrillic, Latin and Latin without diacritics match alike, at the start of a word, AND across words.
+  - It searches the title, the description, attached file names, and the names of the categories and tags a download is filed under directly.
+  - New class `ISOFT_FMF_Search` and table `{prefix}isoft_fmf_search`, one normalised row per download, joined into `WP_Query` through the query var `isoft_fmf_match`.
+  - The index follows `isoft_fmf_content_changed()` (even while suspended) and term renames and deletions. It is rebuilt in budgeted chunks on admin requests, after the daily cron, from Settings > Maintenance ("Search Index") and with `wp isoft-fmf search-index rebuild|status`.
+  - Filters `isoft_fmf_search_item` and `isoft_fmf_search_score` for add-ons.
+  - REST `GET /public/search` while the public API is on.
+  - See docs/PUBLIC-API.md.
+- **Hooks for add-ons on Foundation's pages:**
+  - action `isoft_fmf_single_download_extras( $post )` at the end of the single download page's details;
+  - filter `isoft_fmf_list_block_atts( $atts, $attributes, $block )`, so an attribute an add-on registered on the list block reaches `isoft_fmf_listing_query_args`.
+
+### Changed
+
+- `[isoft_fmf_search]` (and the list's `show_search`) and the `search` parameter of `GET /public/downloads` use the new matching instead of WordPress's `s`. The search form now pages its results (`isoft_fmf_sp`). An unknown category in the form finds nothing instead of everything.
+
 ## [0.20.3] — 2026-12-10
 
 Reported by a site on 0.20.2 (2026-12-10), corroborated by the tester.
