@@ -232,13 +232,46 @@ class ISOFT_FMF_Shortcodes {
 			$query_args['orderby']  = 'meta_value_num';
 		}
 
+		// The list's own search box filters this list (same layout, same
+		// pages) with the matching of isoft_fmf_search(): both scripts,
+		// word starts, titles, descriptions, file, category and tag names.
+		$show_search = filter_var( $atts['show_search'], FILTER_VALIDATE_BOOLEAN );
+		$search_term = '';
+		if ( $show_search ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public search form, no state change.
+			$search_term = isset( $_GET['isoft_fmf_s'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['isoft_fmf_s'] ) ) ) : '';
+			if ( '' !== $search_term ) {
+				$words = ISOFT_FMF_Search::words( $search_term );
+				if ( $words ) {
+					ISOFT_FMF_Search::flush();
+					$query_args[ ISOFT_FMF_Search::QUERY_VAR ] = $words;
+					// Reads the search index too, which WordPress's query cache does not track.
+					$query_args['cache_results'] = false;
+				} else {
+					$query_args['post__in'] = array( 0 );
+				}
+			}
+		}
+
 		$query_args = apply_filters( 'isoft_fmf_listing_query_args', $query_args, $atts );
 		$query      = new WP_Query( $query_args );
 
 		ob_start();
 
-		if ( filter_var( $atts['show_search'], FILTER_VALIDATE_BOOLEAN ) ) {
-			echo wp_kses( $this->search_shortcode( array( 'category' => $atts['category'] ) ), isoft_fmf_allowed_html() );
+		if ( $show_search ) {
+			echo '<div class="isoft-fmf-search-wrap">';
+			echo wp_kses( $this->search_form( '', __( 'Search downloads…', 'isoft-fm-foundation' ), $search_term ), isoft_fmf_allowed_html() );
+			if ( '' !== $search_term ) {
+				echo '<p class="isoft-fmf-search-count">';
+				printf(
+					/* translators: %1$s: search term, %2$d: result count */
+					esc_html( _n( '%2$d result for "%1$s"', '%2$d results for "%1$s"', (int) $query->found_posts, 'isoft-fm-foundation' ) ),
+					esc_html( $search_term ),
+					(int) $query->found_posts
+				);
+				echo '</p>';
+			}
+			echo '</div>';
 		}
 
 		if ( ! $query->have_posts() ) {
@@ -527,24 +560,7 @@ class ISOFT_FMF_Shortcodes {
 		ob_start();
 		?>
 		<div class="isoft-fmf-search-wrap">
-			<form class="isoft-fmf-search-form" method="get" action="<?php echo esc_url( get_permalink() ?: home_url( '/' ) ); ?>">
-				<?php if ( $atts['category'] ) : ?>
-					<input type="hidden" name="isoft_fmf_cat" value="<?php echo esc_attr( $atts['category'] ); ?>" />
-				<?php endif; ?>
-				<label class="screen-reader-text" for="isoft-fmf-search-input"><?php esc_html_e( 'Search downloads', 'isoft-fm-foundation' ); ?></label>
-				<input
-					type="search"
-					id="isoft-fmf-search-input"
-					name="isoft_fmf_s"
-					class="isoft-fmf-search-input"
-					value="<?php echo esc_attr( $search_term ); ?>"
-					placeholder="<?php echo esc_attr( $atts['placeholder'] ); ?>"
-				/>
-				<button type="submit" class="button isoft-fmf-search-btn">
-					<span class="dashicons dashicons-search"></span>
-					<span class="screen-reader-text"><?php esc_html_e( 'Search', 'isoft-fm-foundation' ); ?></span>
-				</button>
-			</form>
+			<?php echo wp_kses( $this->search_form( (string) $atts['category'], (string) $atts['placeholder'], $search_term ), isoft_fmf_allowed_html() ); ?>
 
 			<?php if ( $search_term ) : ?>
 				<?php
@@ -616,6 +632,38 @@ class ISOFT_FMF_Shortcodes {
 		</div>
 		<?php
 		return ob_get_clean();
+	}
+
+	/**
+	 * The search form shared by [isoft_fmf_search] and the list's search box.
+	 *
+	 * @param string $category    Category to keep in the form (slug or ID), or ''.
+	 * @param string $placeholder Placeholder text.
+	 * @param string $term        The current search term.
+	 */
+	private function search_form( string $category, string $placeholder, string $term ): string {
+		ob_start();
+		?>
+			<form class="isoft-fmf-search-form" method="get" action="<?php echo esc_url( get_permalink() ?: home_url( '/' ) ); ?>">
+				<?php if ( $category ) : ?>
+					<input type="hidden" name="isoft_fmf_cat" value="<?php echo esc_attr( $category ); ?>" />
+				<?php endif; ?>
+				<label class="screen-reader-text" for="isoft-fmf-search-input"><?php esc_html_e( 'Search downloads', 'isoft-fm-foundation' ); ?></label>
+				<input
+					type="search"
+					id="isoft-fmf-search-input"
+					name="isoft_fmf_s"
+					class="isoft-fmf-search-input"
+					value="<?php echo esc_attr( $term ); ?>"
+					placeholder="<?php echo esc_attr( $placeholder ); ?>"
+				/>
+				<button type="submit" class="button isoft-fmf-search-btn">
+					<span class="dashicons dashicons-search"></span>
+					<span class="screen-reader-text"><?php esc_html_e( 'Search', 'isoft-fm-foundation' ); ?></span>
+				</button>
+			</form>
+		<?php
+		return (string) ob_get_clean();
 	}
 
 	// -------------------------------------------------------------------------

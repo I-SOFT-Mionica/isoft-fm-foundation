@@ -221,6 +221,37 @@ class SearchTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '1 result', $html );
 	}
 
+	public function test_a_hit_without_files_still_shows_its_title(): void {
+		$id = $this->download( 'Записник без прилога' );
+		$_GET['isoft_fmf_s'] = 'zapisnik';
+
+		$html = do_shortcode( '[isoft_fmf_search]' );
+		$this->assertStringContainsString( 'Записник без прилога', $html );
+		$this->assertStringContainsString( esc_url( get_permalink( $id ) ), $html );
+		$this->assertStringContainsString( 'No files available.', $html );
+	}
+
+	public function test_the_list_search_box_filters_the_list_itself(): void {
+		$this->download( 'Пореска пријава' );
+		$this->download( 'Уговор о закупу' );
+		$shortcode = '[isoft_fmf_list category="' . $this->category_id . '" show_search="1"]';
+
+		$all = do_shortcode( $shortcode );
+		$this->assertStringContainsString( 'Пореска пријава', $all );
+		$this->assertStringContainsString( 'Уговор о закупу', $all );
+
+		$_GET['isoft_fmf_s'] = 'poreska';
+		$html = do_shortcode( $shortcode );
+		$this->assertStringContainsString( 'Пореска пријава', $html );
+		$this->assertStringNotContainsString( 'Уговор о закупу', $html );
+		$this->assertStringContainsString( '1 result', $html );
+		$this->assertSame( 1, substr_count( $html, 'isoft-fmf-search-form' ), 'one form, no second result block' );
+		$this->assertStringNotContainsString( 'isoft-fmf-search-results', $html );
+
+		$_GET['isoft_fmf_s'] = 'x';
+		$this->assertStringNotContainsString( 'Пореска пријава', do_shortcode( $shortcode ) );
+	}
+
 	public function test_the_public_api_matches_the_same_way(): void {
 		$id = $this->download( 'Решење о упису' );
 		update_option( 'isoft_fmf_public_api_enabled', 1 );

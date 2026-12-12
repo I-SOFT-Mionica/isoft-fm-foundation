@@ -22,6 +22,11 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
 
 - `[isoft_fmf_search]` (and the list's `show_search`) and the `search` parameter of `GET /public/downloads` use the new matching instead of WordPress's `s`. The search form now pages its results (`isoft_fmf_sp`). An unknown category in the form finds nothing instead of everything.
 
+### Fixed
+
+- The search box of `[isoft_fmf_list show_search="1"]` and of the Download List block filters that list (its layout, order and pages, with a result count) instead of printing a separate block of results above an unfiltered list. The form markup is shared with `[isoft_fmf_search]` (`ISOFT_FMF_Shortcodes::search_form()`, private).
+- A download card with no files shows the download's title, linked to its page, above "No files available." in listings and search results; before, such a card had no title. The single download page is unchanged.
+
 ## [0.20.3] — 2026-12-10
 
 Reported by a site on 0.20.2 (2026-12-10), corroborated by the tester.
