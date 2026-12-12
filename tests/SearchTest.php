@@ -221,6 +221,20 @@ class SearchTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '1 result', $html );
 	}
 
+	public function test_an_add_on_can_add_words_to_the_index(): void {
+		$number = static fn( string $text, WP_Post $post ): string => 'Одлука о таксама' === $post->post_title ? $text . ' 02-15/2025' : $text;
+		add_filter( 'isoft_fmf_search_index_text', $number, 10, 2 );
+		$id    = $this->download( 'Одлука о таксама' );
+		$other = $this->download( 'Одлука о грбу' );
+		ISOFT_FMF_Search::flush();
+		remove_filter( 'isoft_fmf_search_index_text', $number, 10 );
+
+		$this->assertSame( array( $id ), $this->ids( '02-15' ) );
+		$this->assertSame( array( $id ), $this->ids( '02-15/2025' ) );
+		$this->assertSame( array( 'description' ), isoft_fmf_search( '02-15' )['items'][0]['matched_in'] );
+		$this->assertNotContains( $other, $this->ids( '2025' ) );
+	}
+
 	public function test_a_hit_without_files_still_shows_its_title(): void {
 		$id = $this->download( 'Записник без прилога' );
 		$_GET['isoft_fmf_s'] = 'zapisnik';

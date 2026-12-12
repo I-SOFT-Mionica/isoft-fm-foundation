@@ -580,9 +580,23 @@ final class ISOFT_FMF_Search {
 			}
 		}
 
+		/**
+		 * Extra text an add-on wants this download to be found by, such as
+		 * an official number. It is normalised and matched like the
+		 * description (reported as `description` in `matched_in`). Call
+		 * isoft_fmf_content_changed( 'download', $id ) when it changes.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param string  $text Extra text; '' by default.
+		 * @param WP_Post $post The download.
+		 */
+		$extra = apply_filters( 'isoft_fmf_search_index_text', '', $post );
+		$extra = is_string( $extra ) ? wp_strip_all_tags( $extra ) : '';
+
 		$row                = array(
 			'title_text'       => self::padded( $post->post_title ),
-			'description_text' => self::padded( $post->post_excerpt . ' ' . wp_strip_all_tags( strip_shortcodes( $post->post_content ) ) ),
+			'description_text' => self::padded( $post->post_excerpt . ' ' . wp_strip_all_tags( strip_shortcodes( $post->post_content ) ) . ' ' . $extra ),
 			'files_text'       => self::padded( $files ),
 			'categories_text'  => self::padded( $categories ),
 			'tags_text'        => self::padded( $tags ),

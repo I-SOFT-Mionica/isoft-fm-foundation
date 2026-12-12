@@ -1114,6 +1114,8 @@ function isoft_fmf_features(): array {
 		'clean_links',
 		'access_info',
 		'search',
+		'search_index_text',
+		'visible_downloads',
 	);
 
 	/**
@@ -1154,6 +1156,59 @@ function isoft_fmf_features(): array {
  */
 function isoft_fmf_search( string $q, array $args = array() ): array {
 	return ISOFT_FMF_Search::search( $q, $args );
+}
+
+/**
+ * Which of these downloads the current visitor may see in a listing
+ * (feature `visible_downloads`, 1.1.0).
+ *
+ * The same rules as Foundation's own listings: published only, not in a
+ * pending category, and the visitor meets the download's effective access
+ * role (its own, its categories', or the site default). Administrators skip
+ * the role check, as in the listings. Password-protected downloads are
+ * kept: the listings show them and ask for the password on open. Works the
+ * same on front-end, admin and REST requests (for the current user).
+ *
+ * @param int[] $ids Download IDs, in any order; others and duplicates are dropped.
+ * @return int[] The visible ones, in the given order.
+ */
+function isoft_fmf_visible_downloads( array $ids ): array {
+	$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => $id > 0 ) ) );
+	if ( ! $ids ) {
+		return array();
+	}
+
+	$query_args = array(
+		'post_type'           => 'isoft_fmf_file',
+		'post_status'         => 'publish',
+		'post__in'            => $ids,
+		'fields'              => 'ids',
+		'posts_per_page'      => -1,
+		'no_found_rows'       => true,
+		'ignore_sticky_posts' => true,
+	);
+	if ( ISOFT_FMF_Category_Pending::enforcing() && ISOFT_FMF_Category_Pending::hidden_ids() ) {
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Pending categories, as the listings do; bounded by post__in.
+		$query_args['tax_query'] = array(
+			array(
+				'taxonomy'         => 'isoft_fmf_category',
+				'field'            => 'term_id',
+				'terms'            => ISOFT_FMF_Category_Pending::hidden_ids(),
+				'operator'         => 'NOT IN',
+				'include_children' => false,
+			),
+		);
+	}
+	$found = array_map( 'intval', ( new WP_Query( $query_args ) )->posts );
+
+	// The listings' SQL filters run on front-end requests only; check each
+	// download here so the answer is the same in every context.
+	if ( $found && ! current_user_can( 'manage_options' ) ) {
+		$access = new ISOFT_FMF_Access_Control();
+		$found  = array_filter( $found, array( $access, 'can_access_download' ) );
+	}
+
+	return array_values( array_intersect( $ids, $found ) );
 }
 
 /**

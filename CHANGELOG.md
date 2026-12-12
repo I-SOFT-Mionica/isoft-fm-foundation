@@ -17,6 +17,8 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
 - **Hooks for add-ons on Foundation's pages:**
   - action `isoft_fmf_single_download_extras( $post )` at the end of the single download page's details;
   - filter `isoft_fmf_list_block_atts( $atts, $attributes, $block )`, so an attribute an add-on registered on the list block reaches `isoft_fmf_listing_query_args`.
+- **`isoft_fmf_visible_downloads( array $ids )`** (feature `visible_downloads`): the given download IDs the current visitor would see in the listings (published, not in a pending category, effective access role met; administrators skip the role check), in the given order. The same answer on front-end, admin and REST requests.
+- **Filter `isoft_fmf_search_index_text( $text, $post )`** (feature `search_index_text`): extra text a download is found by, such as an official number, matched like the description.
 
 ### Changed
 
