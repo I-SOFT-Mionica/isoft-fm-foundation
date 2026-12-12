@@ -122,6 +122,18 @@ Off by default (Settings > Advanced, needs pretty permalinks). When on, `isoft_f
 
   Until a rebuild finishes, downloads not yet indexed are not found.
 
+## Adding to Foundation's pages (1.1.0)
+
+- **Cards and lists:** action `isoft_fmf_card_meta_extras( WP_Post $post )`, in the card's meta line.
+- **Single download page:** action `isoft_fmf_single_download_extras( WP_Post $post )`, at the end of Foundation's details inside `.isoft-fmf-single-download`. Print your own escaped section with your own classes.
+- **Which downloads a list shows:** filter `isoft_fmf_listing_query_args( array $query_args, array $atts )` for `[isoft_fmf_list]` and the list block. For an attribute of your own, two steps:
+  1. **Shortcode:** accept the attribute through WordPress's `shortcode_atts_isoft_fmf_list` filter. Then it is in `$atts`.
+  2. **List block:** register the attribute on `isoft-fm-foundation/download-list`:
+     - in PHP, with `register_block_type_args`;
+     - in the editor, with `blocks.registerBlockType`.
+
+     Then map it to a shortcode attribute with the filter `isoft_fmf_list_block_atts( array $atts, array $attributes, ?WP_Block $block )`. Values must be scalars, square brackets are removed, and Foundation's own attributes keep Foundation's values.
+
 ## What counts as public
 
 One rule, so front ends, gateways and extensions never re-implement it:

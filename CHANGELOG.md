@@ -14,6 +14,9 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
   - Filters `isoft_fmf_search_item` and `isoft_fmf_search_score` for add-ons.
   - REST `GET /public/search` while the public API is on.
   - See docs/PUBLIC-API.md.
+- **Hooks for add-ons on Foundation's pages:**
+  - action `isoft_fmf_single_download_extras( $post )` at the end of the single download page's details;
+  - filter `isoft_fmf_list_block_atts( $atts, $attributes, $block )`, so an attribute an add-on registered on the list block reaches `isoft_fmf_listing_query_args`.
 
 ### Changed
 
