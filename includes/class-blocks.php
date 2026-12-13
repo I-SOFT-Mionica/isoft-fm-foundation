@@ -48,7 +48,12 @@ class ISOFT_FMF_Blocks {
 	 * the_content filter injection which works with any theme.
 	 */
 	public function register_block_template(): void {
-		if ( function_exists( 'register_block_template' ) ) {
+		// Block themes only. A classic theme that declares block-templates
+		// support (Hello Elementor does) would otherwise render single
+		// downloads through this template: no get_header() / get_footer(),
+		// so the theme's header, menu and footer are missing (TP-1). Classic
+		// themes keep their own single template and the_content injection.
+		if ( function_exists( 'register_block_template' ) && wp_is_block_theme() ) {
 			register_block_template(
 				'isoft-fm-foundation//single-isoft_fmf_file',
 				array(

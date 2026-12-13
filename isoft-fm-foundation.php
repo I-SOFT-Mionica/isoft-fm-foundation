@@ -127,7 +127,14 @@ add_action(
 					return $template;
 				}
 
-				// Classic theme fallbacks — single download uses the_content filter, no custom template needed.
+				// A theme's own isoft-fm-foundation/single-isoft_fmf_file.php wins for
+				// single downloads; otherwise the theme's single template is used and
+				// the download content comes from the_content filter.
+				if ( is_singular( 'isoft_fmf_file' ) ) {
+					return locate_template( 'isoft-fm-foundation/single-isoft_fmf_file.php' ) ?: $template;
+				}
+
+				// Classic theme fallbacks for archives and taxonomies.
 				$candidates = array();
 				if ( is_post_type_archive( 'isoft_fmf_file' ) ) {
 					$candidates[] = 'archive-isoft_fmf_file.php';
