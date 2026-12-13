@@ -2,6 +2,34 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (1.1.0, branch dev/1.1)
+
+### Added
+
+- **Search in both scripts** (feature `search`):
+  - `isoft_fmf_search( $q, $args )` returns ranked, access-filtered results for the current visitor. Cyrillic, Latin and Latin without diacritics match alike, at the start of a word, AND across words.
+  - It searches the title, the description, attached file names, and the names of the categories and tags a download is filed under directly.
+  - New class `ISOFT_FMF_Search` and table `{prefix}isoft_fmf_search`, one normalised row per download, joined into `WP_Query` through the query var `isoft_fmf_match`.
+  - The index follows `isoft_fmf_content_changed()` (even while suspended) and term renames and deletions. It is rebuilt in budgeted chunks on admin requests, after the daily cron, from Settings > Maintenance ("Search Index") and with `wp isoft-fmf search-index rebuild|status`.
+  - Filters `isoft_fmf_search_item` and `isoft_fmf_search_score` for add-ons.
+  - REST `GET /public/search` while the public API is on.
+  - See docs/PUBLIC-API.md.
+- **Hooks for add-ons on Foundation's pages:**
+  - action `isoft_fmf_single_download_extras( $post )` at the end of the single download page's details;
+  - filter `isoft_fmf_list_block_atts( $atts, $attributes, $block )`, so an attribute an add-on registered on the list block reaches `isoft_fmf_listing_query_args`.
+- **`isoft_fmf_visible_downloads( array $ids )`** (feature `visible_downloads`): the given download IDs the current visitor would see in the listings (published, not in a pending category, effective access role met; administrators skip the role check), in the given order. The same answer on front-end, admin and REST requests.
+- **Filter `isoft_fmf_search_index_text( $text, $post )`** (feature `search_index_text`): extra text a download is found by, such as an official number, matched like the description.
+
+### Changed
+
+- `[isoft_fmf_search]` (and the list's `show_search`) and the `search` parameter of `GET /public/downloads` use the new matching instead of WordPress's `s`. The search form now pages its results (`isoft_fmf_sp`). An unknown category in the form finds nothing instead of everything.
+
+### Fixed
+
+- The search box of `[isoft_fmf_list show_search="1"]` and of the Download List block filters that list (its layout, order and pages, with a result count) instead of printing a separate block of results above an unfiltered list. The form markup is shared with `[isoft_fmf_search]` (`ISOFT_FMF_Shortcodes::search_form()`, private).
+- Single downloads keep a classic theme's header and footer (TP-1), the same change as 0.20.4 (branch `release/0.20.4`), carried here so 1.1 builds have it; the entry moves to 0.20.4 when main is merged in.
+- A download card with no files shows the download's title, linked to its page, above "No files available." in listings and search results; before, such a card had no title. The single download page is unchanged.
+
 ## [0.20.3] — 2026-12-10
 
 Reported by a site on 0.20.2 (2026-12-10), corroborated by the tester.

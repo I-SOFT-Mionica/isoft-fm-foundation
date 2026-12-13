@@ -231,6 +231,46 @@ $mem_label = $limits['memory_limit_bytes'] > 0
 
 	<hr>
 
+	<?php
+	$search_status = ISOFT_FMF_Search::status();
+	$search_url    = wp_nonce_url( admin_url( 'admin-post.php?action=isoft_fmf_search_rebuild' ), 'isoft_fmf_search_rebuild' );
+	$search_done   = isset( $_GET['isoft_fmf_search_rebuilt'] ) ? (int) $_GET['isoft_fmf_search_rebuilt'] : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only flag after a redirect.
+	?>
+	<h2><?php esc_html_e( 'Search Index', 'isoft-fm-foundation' ); ?></h2>
+	<p class="description" style="max-width:780px;">
+		<?php esc_html_e( 'Download search finds Cyrillic and Latin alike, with or without diacritics, in titles, descriptions, file names, categories and tags. It reads from an index that is updated whenever a download changes. After an update the index is filled in the background while you use the admin screens; you can also finish it here.', 'isoft-fm-foundation' ); ?>
+	</p>
+	<?php if ( 1 === $search_done ) : ?>
+		<div class="notice notice-success inline"><p><?php esc_html_e( 'The search index is complete.', 'isoft-fm-foundation' ); ?></p></div>
+	<?php elseif ( 0 === $search_done ) : ?>
+		<div class="notice notice-info inline"><p><?php esc_html_e( 'Part of the index was built. Press Continue to go on.', 'isoft-fm-foundation' ); ?></p></div>
+	<?php endif; ?>
+	<p>
+		<?php
+		printf(
+			/* translators: 1: downloads in the index, 2: all downloads */
+			esc_html__( 'Indexed: %1$s of %2$s downloads.', 'isoft-fm-foundation' ),
+			esc_html( number_format_i18n( $search_status['indexed'] ) ),
+			esc_html( number_format_i18n( $search_status['downloads'] ) )
+		);
+		if ( $search_status['rebuilding'] ) {
+			echo ' ' . esc_html__( 'Rebuilding now.', 'isoft-fm-foundation' );
+		}
+		?>
+	</p>
+	<p>
+		<?php if ( $search_status['rebuilding'] ) : ?>
+			<a href="<?php echo esc_url( add_query_arg( 'continue', 1, $search_url ) ); ?>" class="button button-primary">
+				<?php esc_html_e( 'Continue', 'isoft-fm-foundation' ); ?>
+			</a>
+		<?php endif; ?>
+		<a href="<?php echo esc_url( $search_url ); ?>" class="button">
+			<?php esc_html_e( 'Rebuild the search index', 'isoft-fm-foundation' ); ?>
+		</a>
+	</p>
+
+	<hr>
+
 	<h2><?php esc_html_e( 'Demo Content', 'isoft-fm-foundation' ); ?></h2>
 
 	<?php if ( ! ISOFT_FMF_Demo_Content::has_content() ) : ?>

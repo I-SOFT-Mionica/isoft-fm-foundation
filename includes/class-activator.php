@@ -70,6 +70,7 @@ class ISOFT_FMF_Activator {
 			"{$wpdb->prefix}isoft_fmf_download_log",
 			"{$wpdb->prefix}isoft_fmf_download_daily",
 			"{$wpdb->prefix}isoft_fmf_licenses",
+			"{$wpdb->prefix}isoft_fmf_search",
 		);
 		$missing  = array();
 		foreach ( $expected as $table ) {
@@ -346,6 +347,23 @@ class ISOFT_FMF_Activator {
 			updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			PRIMARY KEY (id),
 			UNIQUE INDEX idx_slug (slug)
+		) $charset_collate;"
+		);
+
+		// Search index (1.1.0): one row per download, every field normalised
+		// to plain Latin by ISOFT_FMF_Search::normalize(), padded with spaces
+		// so a word start is ' word'. Rebuilt from the posts at any time.
+		dbDelta(
+			"CREATE TABLE {$wpdb->prefix}isoft_fmf_search (
+			download_id      BIGINT UNSIGNED NOT NULL,
+			title_text       TEXT NOT NULL,
+			description_text MEDIUMTEXT NOT NULL,
+			files_text       TEXT NOT NULL,
+			categories_text  TEXT NOT NULL,
+			tags_text        TEXT NOT NULL,
+			all_text         MEDIUMTEXT NOT NULL,
+			indexed_at       DATETIME NOT NULL,
+			PRIMARY KEY (download_id)
 		) $charset_collate;"
 		);
 

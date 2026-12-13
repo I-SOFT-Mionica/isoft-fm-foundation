@@ -1113,6 +1113,9 @@ function isoft_fmf_features(): array {
 		'updated_mark',
 		'clean_links',
 		'access_info',
+		'search',
+		'search_index_text',
+		'visible_downloads',
 	);
 
 	/**
@@ -1123,6 +1126,89 @@ function isoft_fmf_features(): array {
 	 */
 	$features = (array) apply_filters( 'isoft_fmf_features', $features );
 	return array_values( array_unique( array_map( 'strval', $features ) ) );
+}
+
+/**
+ * Search downloads the current visitor may open (feature `search`, 1.1.0).
+ *
+ * Cyrillic, Latin and Latin without diacritics match alike: text and query
+ * are lower-cased, transliterated to Latin and stripped of č ć š ž đ
+ * (đ → dj). Every query word (2 characters or more) must match the start of
+ * a word in the title, the description, an attached file's name, or the
+ * name of a category or tag the download is filed under directly.
+ *
+ * Order: title hits first, whole words over word starts, newer first on a
+ * tie. Only the order is promised, not the score values.
+ *
+ * Foundation's own search form, the list's search box and the public REST
+ * API's `search` parameter use the same matching.
+ *
+ * @param string               $q    Free-text query.
+ * @param array<string, mixed> $args {
+ *     @type int  $per_page              1 to 50, default 10.
+ *     @type int  $page                  1-based, default 1.
+ *     @type int  $category              Term ID; 0 (default) means all.
+ *     @type bool $include_subcategories With category; default true.
+ * }
+ * @return array{total: int, items: array<int, array<string, mixed>>} Each item: id, title,
+ *         url, excerpt, date (ISO 8601), score, matched_in (title, description, file_name,
+ *         category, tag), categories (id, name, url), files (id, name, url: the counted link).
+ */
+function isoft_fmf_search( string $q, array $args = array() ): array {
+	return ISOFT_FMF_Search::search( $q, $args );
+}
+
+/**
+ * Which of these downloads the current visitor may see in a listing
+ * (feature `visible_downloads`, 1.1.0).
+ *
+ * The same rules as Foundation's own listings: published only, not in a
+ * pending category, and the visitor meets the download's effective access
+ * role (its own, its categories', or the site default). Administrators skip
+ * the role check, as in the listings. Password-protected downloads are
+ * kept: the listings show them and ask for the password on open. Works the
+ * same on front-end, admin and REST requests (for the current user).
+ *
+ * @param int[] $ids Download IDs, in any order; others and duplicates are dropped.
+ * @return int[] The visible ones, in the given order.
+ */
+function isoft_fmf_visible_downloads( array $ids ): array {
+	$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => $id > 0 ) ) );
+	if ( ! $ids ) {
+		return array();
+	}
+
+	$query_args = array(
+		'post_type'           => 'isoft_fmf_file',
+		'post_status'         => 'publish',
+		'post__in'            => $ids,
+		'fields'              => 'ids',
+		'posts_per_page'      => -1,
+		'no_found_rows'       => true,
+		'ignore_sticky_posts' => true,
+	);
+	if ( ISOFT_FMF_Category_Pending::enforcing() && ISOFT_FMF_Category_Pending::hidden_ids() ) {
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Pending categories, as the listings do; bounded by post__in.
+		$query_args['tax_query'] = array(
+			array(
+				'taxonomy'         => 'isoft_fmf_category',
+				'field'            => 'term_id',
+				'terms'            => ISOFT_FMF_Category_Pending::hidden_ids(),
+				'operator'         => 'NOT IN',
+				'include_children' => false,
+			),
+		);
+	}
+	$found = array_map( 'intval', ( new WP_Query( $query_args ) )->posts );
+
+	// The listings' SQL filters run on front-end requests only; check each
+	// download here so the answer is the same in every context.
+	if ( $found && ! current_user_can( 'manage_options' ) ) {
+		$access = new ISOFT_FMF_Access_Control();
+		$found  = array_filter( $found, array( $access, 'can_access_download' ) );
+	}
+
+	return array_values( array_intersect( $ids, $found ) );
 }
 
 /**
@@ -2114,6 +2200,9 @@ function isoft_fmf_record_download( int $file_id, array $context = array() ): ?i
  * @param int    $object_id   Download post ID, license ID or term ID.
  */
 function isoft_fmf_content_changed( string $object_type, int $object_id ): void {
+	// The search index follows every change, also while announcements are held back.
+	ISOFT_FMF_Search::note( $object_type, $object_id );
+
 	$state = &isoft_fmf_content_changed_state();
 
 	if ( $state['suspended'] > 0 ) {
