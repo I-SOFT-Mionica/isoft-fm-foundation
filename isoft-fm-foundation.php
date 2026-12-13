@@ -3,7 +3,7 @@
  * Plugin Name: I-Soft File Manager: Foundation
  * Plugin URI:  https://github.com/I-SOFT-Mionica/isoft-fm-foundation
  * Description: Hierarchical file download manager — categories, multi-file entries, secure download handler, audit logging, and role-based access control.
- * Version:     0.20.3
+ * Version:     0.20.4
  * Author:      I-SOFT Mionica
  * Author URI:  https://github.com/I-SOFT-Mionica
  * License:     GPL v2 or later
@@ -41,7 +41,7 @@ if ( version_compare( PHP_VERSION, '8.2', '<' ) ) {
 	return;
 }
 
-const ISOFT_FMF_VERSION = '0.20.3';
+const ISOFT_FMF_VERSION = '0.20.4';
 define( 'ISOFT_FMF_PLUGIN_FILE', __FILE__ );
 define( 'ISOFT_FMF_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ISOFT_FMF_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -127,7 +127,14 @@ add_action(
 					return $template;
 				}
 
-				// Classic theme fallbacks — single download uses the_content filter, no custom template needed.
+				// A theme's own isoft-fm-foundation/single-isoft_fmf_file.php wins for
+				// single downloads; otherwise the theme's single template is used and
+				// the download content comes from the_content filter.
+				if ( is_singular( 'isoft_fmf_file' ) ) {
+					return locate_template( 'isoft-fm-foundation/single-isoft_fmf_file.php' ) ?: $template;
+				}
+
+				// Classic theme fallbacks for archives and taxonomies.
 				$candidates = array();
 				if ( is_post_type_archive( 'isoft_fmf_file' ) ) {
 					$candidates[] = 'archive-isoft_fmf_file.php';

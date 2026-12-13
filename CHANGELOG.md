@@ -2,6 +2,15 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [0.20.4] — unreleased
+
+Reported by a site on the 1.1 dev build (2026-12-13, TP-1); present in every version with the block template.
+
+### Fixed
+
+- **Single downloads lost a classic theme's header and footer** when the theme declares `block-templates` support (Hello Elementor does): `ISOFT_FMF_Blocks::register_block_template()` registered `isoft-fm-foundation//single-isoft_fmf_file` on any WordPress with `register_block_template()`, and WordPress then rendered single downloads through that block template, whose `header` / `footer` template parts don't exist in a classic theme and which never calls `get_header()` / `get_footer()`. With a theme builder (Elementor Pro) that dropped the whole site chrome. The block template is now registered only when `wp_is_block_theme()`. Classic themes use their own single template, with the download card from the `the_content` filter, as classic themes without block-template support always did.
+- **Theme override for single downloads honoured:** on classic themes, `{theme}/isoft-fm-foundation/single-isoft_fmf_file.php` is used when present, as `templates/single-isoft_fmf_file.php` promised. Without it nothing changes. Tests: `tests/SingleTemplateTest.php`.
+
 ## [0.20.3] — 2026-12-10
 
 Reported by a site on 0.20.2 (2026-12-10), corroborated by the tester.

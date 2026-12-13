@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.20.3
+Stable tag: 0.20.4
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,13 +16,13 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 0.20.4 =
+
+**Download pages keep your site's look on classic themes.** With some classic themes, such as Hello Elementor with a theme builder, a download's own page showed without the site's header, menu and footer. It now uses your theme's page layout, like every other page on the site.
+
 = What's new in 0.20.3 =
 
 **Every download counts, also links to other websites.** A download button, a compact embed or a table list that points to a file on another website now counts the click, as the full download card and the standard list always did.
-
-= What's new in 0.20.2 =
-
-**Runs on PHP 8.2 and newer.** Foundation used to ask for PHP 8.4. It now works on PHP 8.2 and 8.3 as well, so more hosts can run it without a server upgrade. Nothing else changes.
 
 = Key features =
 
@@ -121,7 +121,7 @@ Yes. Uploaded filenames and category slugs are automatically transliterated from
 
 = Does it work with Full Site Editing (block) themes? =
 
-Yes. The plugin detects FSE themes and injects the download card via the `the_content` filter. Classic theme templates under `templates/` are used as a fallback.
+Yes. The plugin detects FSE themes and injects the download card via the `the_content` filter. On classic themes a download's page uses your theme's own single-post layout, with the download card added to its content. A theme can provide its own layout at `isoft-fm-foundation/single-isoft_fmf_file.php`.
 
 = Does it work with Elementor, WPBakery, Divi, Beaver Builder, or Bricks? =
 
@@ -316,6 +316,10 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 5. Download handler settings — security, logging, and serve method.
 
 == Changelog ==
+
+= 0.20.4 =
+
+* **Fixed:** on some classic themes (for example Hello Elementor), a download's page showed without the site's header, menu and footer.
 
 = 0.20.3 =
 
@@ -573,6 +577,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 0.20.4 =
+Download pages keep the theme's header and footer on classic themes that support block templates. No database changes.
 
 = 0.20.3 =
 Downloads of files on other websites are now counted from buttons and table lists too. No database changes.
