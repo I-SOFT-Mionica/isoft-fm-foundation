@@ -1,6 +1,6 @@
 <?php
 /**
- * Download search in both scripts (1.1.0): isoft_fmf_search(), its index,
+ * Download search in both scripts (1.0.0): isoft_fmf_search(), its index,
  * and the search form and public API that use the same matching.
  */
 class SearchTest extends WP_UnitTestCase {

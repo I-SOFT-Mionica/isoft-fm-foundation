@@ -73,7 +73,7 @@ Set the counters themselves with `isoft_fmf_set_download_count()`. **Retention:*
 
 Off by default (Settings > Advanced, needs pretty permalinks). When on, `isoft_fmf_get_download_url()` returns `/<base>/<file id>/<file name>` and `isoft_fmf_get_bundle_url()` `/<base>/zip/<download id>/<slug>.zip`; `<base>` is a setting (`isoft_fmf_clean_links_base()`, default `file`). Only the ID matters, the name is for people and browsers. Classic `?isoft_fmf_download=` links keep working, and so do links under the last five earlier bases after the setting changes. A download that needs a token keeps `?nonce=` on the clean path. Every gate (access, hotlink, user agent, rate limit) runs as before. `isoft_fmf_clean_links_enabled()` says whether it is on.
 
-## Search (feature `search`, 1.1.0)
+## Search (feature `search`, 1.0.0)
 
 `isoft_fmf_search( string $q, array $args = array() ): array` searches the downloads the current visitor may open. Check `isoft_fmf_has_feature( 'search' )` first.
 
@@ -123,7 +123,7 @@ Off by default (Settings > Advanced, needs pretty permalinks). When on, `isoft_f
 
   Until a rebuild finishes, downloads not yet indexed are not found.
 
-## Which downloads a visitor may see (feature `visible_downloads`, 1.1.0)
+## Which downloads a visitor may see (feature `visible_downloads`, 1.0.0)
 
 `isoft_fmf_visible_downloads( array $ids ): int[]` returns the given download IDs the current visitor would see in Foundation's listings, in the given order. Use it before showing links to downloads an add-on has stored itself, so a visitor never gets a link that leads nowhere.
 
@@ -131,7 +131,7 @@ Off by default (Settings > Advanced, needs pretty permalinks). When on, `isoft_f
 - Password-protected downloads are kept; the listings show them and ask for the password on open.
 - It answers for the current user, the same on front-end, admin and REST requests. As everywhere in Foundation, category managers and background jobs (cron, WP-CLI) also see downloads in pending categories. Unknown IDs, other post types and duplicates are dropped.
 
-## Adding to Foundation's pages (1.1.0)
+## Adding to Foundation's pages (1.0.0)
 
 - **Cards and lists:** action `isoft_fmf_card_meta_extras( WP_Post $post )`, in the card's meta line.
 - **Single download page:** action `isoft_fmf_single_download_extras( WP_Post $post )`, at the end of Foundation's details inside `.isoft-fmf-single-download`. Print your own escaped section with your own classes.

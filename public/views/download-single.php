@@ -79,7 +79,7 @@ $license     = ( new ISOFT_FMF_License_Resolver() )->effective_license_row_for( 
 	 * .isoft-fmf-single-download. Add-ons print their own section here
 	 * (escaped, with their own classes).
 	 *
-	 * @since 1.1.0
+	 * @since 1.0.0
 	 * @param WP_Post $post The download.
 	 */
 	do_action( 'isoft_fmf_single_download_extras', $post );

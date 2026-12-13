@@ -1,6 +1,6 @@
 <?php
 /**
- * Hooks for add-ons on pages Foundation renders (1.1.0): a section on the
+ * Hooks for add-ons on pages Foundation renders (1.0.0): a section on the
  * single download page, and add-on attributes on the list block.
  */
 class AddonHooksTest extends WP_UnitTestCase {

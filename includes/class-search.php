@@ -1,7 +1,7 @@
 <?php
 /**
  * Download search that matches Cyrillic, Latin and Latin without
- * diacritics alike (1.1.0).
+ * diacritics alike (1.0.0).
  *
  * Every download keeps one row in {prefix}isoft_fmf_search with its title,
  * description, file names, category names and tag names, each normalised
@@ -586,7 +586,7 @@ final class ISOFT_FMF_Search {
 		 * description (reported as `description` in `matched_in`). Call
 		 * isoft_fmf_content_changed( 'download', $id ) when it changes.
 		 *
-		 * @since 1.1.0
+		 * @since 1.0.0
 		 *
 		 * @param string  $text Extra text; '' by default.
 		 * @param WP_Post $post The download.

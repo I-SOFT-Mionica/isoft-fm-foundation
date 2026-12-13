@@ -350,7 +350,7 @@ class ISOFT_FMF_Activator {
 		) $charset_collate;"
 		);
 
-		// Search index (1.1.0): one row per download, every field normalised
+		// Search index (1.0.0): one row per download, every field normalised
 		// to plain Latin by ISOFT_FMF_Search::normalize(), padded with spaces
 		// so a word start is ' word'. Rebuilt from the posts at any time.
 		dbDelta(

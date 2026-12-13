@@ -34,7 +34,7 @@ $atts = array(
  * through WordPress's `shortcode_atts_isoft_fmf_list` filter. Values must
  * be scalars; Foundation's own attributes keep Foundation's values.
  *
- * @since 1.1.0
+ * @since 1.0.0
  * @param array    $atts       Shortcode attributes Foundation built.
  * @param array    $attributes The block's attributes.
  * @param WP_Block $block      The block.

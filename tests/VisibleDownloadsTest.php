@@ -1,6 +1,6 @@
 <?php
 /**
- * isoft_fmf_visible_downloads() (1.1.0): which stored download IDs the
+ * isoft_fmf_visible_downloads() (1.0.0): which stored download IDs the
  * current visitor would see in the listings.
  */
 class VisibleDownloadsTest extends WP_UnitTestCase {

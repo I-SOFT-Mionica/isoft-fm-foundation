@@ -1129,7 +1129,7 @@ function isoft_fmf_features(): array {
 }
 
 /**
- * Search downloads the current visitor may open (feature `search`, 1.1.0).
+ * Search downloads the current visitor may open (feature `search`, 1.0.0).
  *
  * Cyrillic, Latin and Latin without diacritics match alike: text and query
  * are lower-cased, transliterated to Latin and stripped of č ć š ž đ
@@ -1160,7 +1160,7 @@ function isoft_fmf_search( string $q, array $args = array() ): array {
 
 /**
  * Which of these downloads the current visitor may see in a listing
- * (feature `visible_downloads`, 1.1.0).
+ * (feature `visible_downloads`, 1.0.0).
  *
  * The same rules as Foundation's own listings: published only, not in a
  * pending category, and the visitor meets the download's effective access
