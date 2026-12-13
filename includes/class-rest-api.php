@@ -123,6 +123,10 @@ class ISOFT_FMF_Rest_Api {
 						'default'           => '',
 						'sanitize_callback' => 'sanitize_text_field',
 					),
+					'order'       => array(
+						'default' => 'desc',
+						'enum'    => array( 'asc', 'desc' ),
+					),
 				),
 			)
 		);
@@ -391,7 +395,7 @@ class ISOFT_FMF_Rest_Api {
 		$search      = trim( (string) $request->get_param( 'search' ) );
 		$offset      = ( $page - 1 ) * $per_page;
 
-		$page_rows = ISOFT_FMF_Log_Access::page( $download_id, $search, $per_page, $offset );
+		$page_rows = ISOFT_FMF_Log_Access::page( $download_id, $search, $per_page, $offset, (string) $request->get_param( 'order' ) );
 		$rows      = $page_rows['rows'];
 		$total     = $page_rows['total'];
 

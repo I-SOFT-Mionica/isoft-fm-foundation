@@ -2,7 +2,9 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
-## [Unreleased] (1.1.0, branch dev/1.1)
+## [Unreleased] (1.0.0)
+
+0.20.3 plus the download log entry numbers (owner, 2026-12-07) and the work first built for 1.1 on branch `dev/1.1` (owner, 2026-12-13: 1.0.0 carries it).
 
 ### Added
 
@@ -18,6 +20,7 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
   - action `isoft_fmf_single_download_extras( $post )` at the end of the single download page's details;
   - filter `isoft_fmf_list_block_atts( $atts, $attributes, $block )`, so an attribute an add-on registered on the list block reaches `isoft_fmf_listing_query_args`.
 - **`isoft_fmf_visible_downloads( array $ids )`** (feature `visible_downloads`): the given download IDs the current visitor would see in the listings (published, not in a pending category, effective access role met; administrators skip the role check), in the given order. The same answer on front-end, admin and REST requests.
+- **Download log entry numbers:** the log screen shows each entry's permanent number (`id`, never changed or reused, also after retention purges) in a new "#" column, so an entry can be quoted. Searching `#<number>` finds that entry (`ISOFT_FMF_Log_Access::page()`). The Date column sorts both ways: `GET /logs` takes `order` (`desc` default, `asc`), ties broken by `id`.
 - **Filter `isoft_fmf_search_index_text( $text, $post )`** (feature `search_index_text`): extra text a download is found by, such as an official number, matched like the description.
 
 ### Changed
@@ -27,7 +30,7 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
 ### Fixed
 
 - The search box of `[isoft_fmf_list show_search="1"]` and of the Download List block filters that list (its layout, order and pages, with a result count) instead of printing a separate block of results above an unfiltered list. The form markup is shared with `[isoft_fmf_search]` (`ISOFT_FMF_Shortcodes::search_form()`, private).
-- Single downloads keep a classic theme's header and footer (TP-1), the same change as 0.20.4 (branch `release/0.20.4`), carried here so 1.1 builds have it; the entry moves to 0.20.4 when main is merged in.
+- **Single downloads lost a classic theme's header and footer** when the theme declares `block-templates` support (Hello Elementor does; TP-1, present in every earlier version with the block template): WordPress rendered single downloads through Foundation's block template, which has no `get_header()` / `get_footer()`. `ISOFT_FMF_Blocks::register_block_template()` now registers it only when `wp_is_block_theme()`; classic themes use their own single template with the card from `the_content`. On classic themes `{theme}/isoft-fm-foundation/single-isoft_fmf_file.php` is honoured when present. Tests: `tests/SingleTemplateTest.php`.
 - A download card with no files shows the download's title, linked to its page, above "No files available." in listings and search results; before, such a card had no title. The single download page is unchanged.
 
 ## [0.20.3] — 2026-12-10
