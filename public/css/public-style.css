@@ -140,6 +140,7 @@
 }
 .isoft-fmf-file-item:last-child { border-bottom: none; }
 .isoft-fmf-file-item--empty { color: var(--isoft-fmf-empty-color, #888); font-style: italic; }
+.isoft-fmf-file-item--empty .isoft-fmf-file-item__title { color: inherit; font-style: normal; }
 
 /* File type icon (list mode) */
 .isoft-fmf-file-item__icon {

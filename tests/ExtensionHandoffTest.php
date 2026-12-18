@@ -485,7 +485,8 @@ class ExtensionHandoffTest extends WP_UnitTestCase {
 		preg_match_all( '/\bisoft_fmf_[a-z][a-z0-9_]*[a-z0-9]\b/', (string) file_get_contents( $doc ), $m ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local doc file.
 		$names  = array_unique( $m[0] );
 		$source = '';
-		foreach ( glob( dirname( __DIR__ ) . '/includes/*.php' ) as $file ) {
+		// Hooks fired from views and block renders count as code too.
+		foreach ( array_merge( glob( dirname( __DIR__ ) . '/includes/*.php' ), glob( dirname( __DIR__ ) . '/public/views/*.php' ), glob( dirname( __DIR__ ) . '/blocks/*/render.php' ) ) as $file ) {
 			$source .= file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local source.
 		}
 		$source .= file_get_contents( dirname( __DIR__ ) . '/isoft-fm-foundation.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local source.

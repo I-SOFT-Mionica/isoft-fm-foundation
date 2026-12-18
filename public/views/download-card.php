@@ -347,7 +347,23 @@ $use_summary  = $is_multi && ! $expand_files;
 
 	<?php if ( empty( $files ) ) : ?>
 	<div class="isoft-fmf-file-item isoft-fmf-file-item--empty">
+		<?php
+		// Listings and search results print the title per file, so a
+		// download with no files would show no title at all. The single
+		// page already has it as its heading.
+		if ( ! $expand_files ) :
+			?>
+		<div class="isoft-fmf-file-item__info">
+			<div class="isoft-fmf-file-item__title">
+				<a href="<?php echo esc_url( get_permalink( $post->ID ) ); ?>"><?php echo esc_html( get_the_title( $post->ID ) ); ?></a>
+			</div>
+			<div class="isoft-fmf-file-item__meta">
+				<em><?php esc_html_e( 'No files available.', 'isoft-fm-foundation' ); ?></em>
+			</div>
+		</div>
+		<?php else : ?>
 		<em><?php esc_html_e( 'No files available.', 'isoft-fm-foundation' ); ?></em>
+		<?php endif; ?>
 	</div>
 	<?php endif; ?>
 

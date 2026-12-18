@@ -68,20 +68,28 @@ class ISOFT_FMF_Log_Access {
 	}
 
 	/**
-	 * One page of the log, newest first, for the current user's scope.
+	 * One page of the log, for the current user's scope. Each row's `id` is
+	 * its permanent entry number: it never changes and is never reused.
 	 *
 	 * @param int    $download_id Only this download; 0 for all.
-	 * @param string $search      Matches the download title, file name or IP.
+	 * @param string $search      Matches the download title, file name or IP;
+	 *                            `#<number>` finds that one entry.
 	 * @param int    $per_page    Rows per page.
 	 * @param int    $offset      Rows to skip.
+	 * @param string $order       `desc` (newest first, default) or `asc`.
 	 * @return array{rows: array<int,object>, total: int}
 	 */
-	public static function page( int $download_id, string $search, int $per_page, int $offset ): array {
+	public static function page( int $download_id, string $search, int $per_page, int $offset, string $order = 'desc' ): array {
 		global $wpdb;
 
+		$direction  = 'asc' === strtolower( $order ) ? 'ASC' : 'DESC';
 		$conditions = array();
 		if ( $download_id > 0 ) {
 			$conditions[] = $wpdb->prepare( 'l.download_id = %d', $download_id );
+		}
+		if ( preg_match( '/^#\s*(\d+)$/', $search, $entry ) ) {
+			$conditions[] = $wpdb->prepare( 'l.id = %d', (int) $entry[1] );
+			$search       = '';
 		}
 		// With detailed logging off, IP addresses and browsers recorded earlier
 		// stay with administrators: other viewers neither see nor search them.
@@ -104,14 +112,14 @@ class ISOFT_FMF_Log_Access {
 
 		// Every part of $where is prepared above or built from integers.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- Live, paginated log read; see the note above.
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $pii is one of two fixed strings; $where is prepared above.
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $pii and $direction are fixed strings; $where is prepared above.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT l.id, l.download_id, p.post_title AS download_title,
 				        l.file_id, f.file_name, l.user_id, l.user_login, {$pii},
 				        l.downloaded_at
 				   {$from} {$where}
-				  ORDER BY l.downloaded_at DESC
+				  ORDER BY l.downloaded_at {$direction}, l.id {$direction}
 				  LIMIT %d OFFSET %d",
 				$per_page,
 				$offset

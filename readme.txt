@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.20.3
+Stable tag: 1.0.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,13 +16,17 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 1.0.0 =
+
+**Search that understands both scripts.** Visitors find a document whether they type in Cyrillic or Latin, with or without diacritics: "rešenje", "resenje" and "решење" all find the same decision. Search looks at titles, descriptions, file names, categories and tags, and puts the best matches first. The search box on a download list now filters that list itself.
+
+**Every log entry has a number.** The download log shows a permanent number for each entry, so you can quote it, and you can find an entry by its number. The log sorts by date both ways.
+
+**Download pages keep your site's look.** On classic themes such as Hello Elementor, a download's own page now keeps the site's header, menu and footer.
+
 = What's new in 0.20.3 =
 
 **Every download counts, also links to other websites.** A download button, a compact embed or a table list that points to a file on another website now counts the click, as the full download card and the standard list always did.
-
-= What's new in 0.20.2 =
-
-**Runs on PHP 8.2 and newer.** Foundation used to ask for PHP 8.4. It now works on PHP 8.2 and 8.3 as well, so more hosts can run it without a server upgrade. Nothing else changes.
 
 = Key features =
 
@@ -32,6 +36,7 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 * **One-click multi-file downloads.** Upload multiple files to a single entry via drag-and-drop. Visitors can grab individual files or everything at once as an automatically generated ZIP bundle.
 * **Built-in analytics and audit log.** Statistics dashboard tracks per-file and aggregate counts, recalculates HOT badges nightly, and the optional audit log records timestamps, IP addresses, and user agents with configurable retention.
 * **Secure download handler.** Files live behind an `.htaccess`-protected directory; every download routes through PHP with nonce verification, role checks, rate limiting, and hotlink protection. X-Sendfile and X-Accel-Redirect supported for high-traffic hosts.
+* **Search in Cyrillic and Latin alike.** A visitor typing "resenje" finds "Решење" and "Rešenje", in titles, descriptions, file names, categories and tags, with the best matches first.
 * **Cyrillic transliteration.** Uploaded filenames and category slugs are automatically transliterated from Serbian Cyrillic to Latin for safe disk storage; display titles keep their original characters.
 * **Native builder support.** Gutenberg blocks ship out of the box. Eight shortcodes work in Elementor, WPBakery, Divi, Beaver Builder, and Bricks — see the [full shortcode reference](#shortcodes) below.
 * **Themeable via CSS variables.** Recolor every card, badge, and icon from **Appearance → Customize → Additional CSS** without writing complex selectors — see [customizing appearance](#customizing-appearance) below.
@@ -117,11 +122,15 @@ Configured under **Settings → General → Allowed File Extensions**. The defau
 
 = Does it support Cyrillic or other non-Latin filenames? =
 
-Yes. Uploaded filenames and category slugs are automatically transliterated from Serbian Cyrillic to Latin for disk storage. Display titles keep the original characters. A setting under **Settings → General → Cyrillic Titles** can auto-fill download titles in Cyrillic from uploaded Latin filenames.
+Yes. Uploaded filenames and category slugs are automatically transliterated from Serbian Cyrillic to Latin for disk storage. Display titles keep the original characters. A setting under **Settings → General → Cyrillic Titles** can auto-fill download titles in Cyrillic from uploaded Latin filenames. Search finds downloads in either script, with or without diacritics.
+
+= After updating, search finds only some downloads. Why? =
+
+Search reads from an index that Foundation builds once after the update, a little at a time while you use the admin screens. Until it is complete, downloads not yet indexed are not found. You can see its progress, and finish it, under **Settings → Maintenance → Search Index**.
 
 = Does it work with Full Site Editing (block) themes? =
 
-Yes. The plugin detects FSE themes and injects the download card via the `the_content` filter. Classic theme templates under `templates/` are used as a fallback.
+Yes. On block themes a download's page uses Foundation's "Single Download" template, which you can edit in the Site Editor. On classic themes it uses your theme's own post layout, with the download card added to the content; a theme can provide its own layout at `isoft-fm-foundation/single-isoft_fmf_file.php`. With Elementor Pro you can design the download page as a single template.
 
 = Does it work with Elementor, WPBakery, Divi, Beaver Builder, or Bricks? =
 
@@ -316,6 +325,15 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 5. Download handler settings — security, logging, and serve method.
 
 == Changelog ==
+
+= 1.0.0 =
+
+* **Added:** search finds downloads in Cyrillic and Latin alike, with or without diacritics, in titles, descriptions, file names, categories and tags, best matches first. Progress and a rebuild button under Settings → Maintenance.
+* **Added:** the download log shows a permanent number for each entry and can be searched by it; the date column sorts both ways.
+* **Changed:** the search box of a download list filters that list itself, and search results have pages.
+* **Fixed:** on classic themes with block-template support (for example Hello Elementor), a download's page showed without the site's header, menu and footer.
+* **Fixed:** a download without files showed no title in lists and search results.
+* **For developers:** a search function and public search route, and hooks for add-ons; see the developer documentation.
 
 = 0.20.3 =
 
@@ -573,6 +591,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 1.0.0 =
+Search in Cyrillic and Latin alike, numbered log entries, and download pages that keep a classic theme's header and footer. Adds one database table (the search index), filled in the background after the update.
 
 = 0.20.3 =
 Downloads of files on other websites are now counted from buttons and table lists too. No database changes.

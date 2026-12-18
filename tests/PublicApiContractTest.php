@@ -16,7 +16,8 @@ class PublicApiContractTest extends WP_UnitTestCase {
 		$this->assertGreaterThan( 50, count( $names ), 'the document was found and read' );
 
 		$source = '';
-		foreach ( array_merge( glob( $root . '/includes/*.php' ), array( $root . '/isoft-fm-foundation.php' ) ) as $path ) {
+		// Hooks fired from views and block renders count as code too.
+		foreach ( array_merge( glob( $root . '/includes/*.php' ), glob( $root . '/public/views/*.php' ), glob( $root . '/blocks/*/render.php' ), array( $root . '/isoft-fm-foundation.php' ) ) as $path ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Test reads a repository file.
 			$source .= file_get_contents( $path );
 		}
