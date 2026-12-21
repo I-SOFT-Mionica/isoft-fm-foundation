@@ -280,10 +280,10 @@ class ISOFT_FMF_File_Manager {
 			$data['inode'] = $inode;
 			$formats[]     = '%d';
 		}
-		if ( ! empty( $args['created_at'] ) ) {
-			$data['created_at'] = (string) $args['created_at'];
-			$formats[]          = '%s';
-		}
+		// Site time, not the column default: MySQL's clock may run in another
+		// time zone, and dates set later are checked against site time (FD-9).
+		$data['created_at'] = ! empty( $args['created_at'] ) ? (string) $args['created_at'] : current_time( 'mysql' );
+		$formats[]          = '%s';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
 		$result = $wpdb->insert( $this->table, $data, $formats );
@@ -315,10 +315,10 @@ class ISOFT_FMF_File_Manager {
 			'sort_order'   => absint( $args['sort_order'] ?? 0 ),
 		);
 		$formats = array( '%d', '%s', '%s', '%s', '%s', '%d', '%d' );
-		if ( ! empty( $args['created_at'] ) ) {
-			$data['created_at'] = (string) $args['created_at'];
-			$formats[]          = '%s';
-		}
+		// Site time, not the column default: MySQL's clock may run in another
+		// time zone, and dates set later are checked against site time (FD-9).
+		$data['created_at'] = ! empty( $args['created_at'] ) ? (string) $args['created_at'] : current_time( 'mysql' );
+		$formats[]          = '%s';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
 		$result = $wpdb->insert( $this->table, $data, $formats );
@@ -343,7 +343,7 @@ class ISOFT_FMF_File_Manager {
 	public function add_remote_file( int $download_id, array $data ): int|false {
 		global $wpdb;
 
-		$row     = array(
+		$row               = array(
 			'download_id' => $download_id,
 			'file_type'   => 'remote',
 			'title'       => $data['title'],
@@ -351,11 +351,9 @@ class ISOFT_FMF_File_Manager {
 			'file_size'   => $data['file_size'],
 			'file_mime'   => $data['file_mime'],
 		);
-		$formats = array( '%d', '%s', '%s', '%s', '%d', '%s' );
-		if ( ! empty( $data['created_at'] ) ) {
-			$row['created_at'] = (string) $data['created_at'];
-			$formats[]         = '%s';
-		}
+		$formats           = array( '%d', '%s', '%s', '%s', '%d', '%s' );
+		$row['created_at'] = ! empty( $data['created_at'] ) ? (string) $data['created_at'] : current_time( 'mysql' );
+		$formats[]         = '%s';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
 		$result = $wpdb->insert( $this->table, $row, $formats );

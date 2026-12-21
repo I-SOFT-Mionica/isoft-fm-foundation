@@ -75,6 +75,17 @@ class FileCreatedAtTest extends WP_UnitTestCase {
 		$this->assertSame( 'isoft_fmf_file_not_found', $result->get_error_code() );
 	}
 
+	public function test_a_new_files_date_is_site_time_and_can_be_set_back(): void {
+		// FD-9: a site behind the database's clock. The column default would
+		// stamp the database's time, which the setter then calls the future.
+		update_option( 'timezone_string', 'Pacific/Pago_Pago' );
+		list( , $file ) = $this->file();
+
+		$stamped = ( new ISOFT_FMF_File_Manager() )->get_file( $file )->created_at;
+		$this->assertLessThan( 120, abs( strtotime( $stamped ) - strtotime( current_time( 'mysql' ) ) ) );
+		$this->assertTrue( isoft_fmf_set_file_created_at( $file, $stamped ) );
+	}
+
 	public function test_the_feature_is_announced(): void {
 		$this->assertTrue( isoft_fmf_has_feature( 'file_created_at' ) );
 		$this->assertTrue( function_exists( 'isoft_fmf_set_file_created_at' ) );
