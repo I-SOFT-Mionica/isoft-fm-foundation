@@ -134,7 +134,7 @@ Off by default (Settings > Advanced, needs pretty permalinks). When on, `isoft_f
 
 ## Adding to Foundation's pages (1.0.0)
 
-- **Cards and lists:** action `isoft_fmf_card_meta_extras( WP_Post $post )`, in the card's meta line.
+- **Cards and lists:** action `isoft_fmf_card_meta_extras( WP_Post $post )`, in the card's meta line. Since 1.0.1 it also fires on the list card of a download with no files, after "No files available.".
 - **Single download page:** action `isoft_fmf_single_download_extras( WP_Post $post )`, at the end of Foundation's details inside `.isoft-fmf-single-download`. Print your own escaped section with your own classes.
 - **Which downloads a list shows:** filter `isoft_fmf_listing_query_args( array $query_args, array $atts )` for `[isoft_fmf_list]` and the list block. For an attribute of your own, two steps:
   1. **Shortcode:** accept the attribute through WordPress's `shortcode_atts_isoft_fmf_list` filter. Then it is in `$atts`.

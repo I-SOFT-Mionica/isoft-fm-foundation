@@ -245,6 +245,20 @@ class SearchTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'No files available.', $html );
 	}
 
+	public function test_a_card_without_files_still_carries_add_on_meta(): void {
+		$this->download( 'Записник без прилога' );
+		$_GET['isoft_fmf_s'] = 'zapisnik';
+		$printer = static function (): void {
+			echo '<span class="addon-line">add-on line</span>';
+		};
+		add_action( 'isoft_fmf_card_meta_extras', $printer );
+
+		$html = do_shortcode( '[isoft_fmf_search]' );
+		remove_action( 'isoft_fmf_card_meta_extras', $printer );
+
+		$this->assertSame( 1, substr_count( $html, 'add-on line' ) );
+	}
+
 	public function test_the_list_search_box_filters_the_list_itself(): void {
 		$this->download( 'Пореска пријава' );
 		$this->download( 'Уговор о закупу' );

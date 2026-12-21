@@ -45,6 +45,8 @@ class ISOFT_FMF_Category_ACL {
 		add_filter( 'pre_insert_term', array( $this, 'enforce_parent_on_create' ), 10, 3 );
 		add_filter( 'wp_update_term_parent', array( $this, 'enforce_parent_on_update' ), 10, 3 );
 		add_filter( 'taxonomy_parent_dropdown_args', array( $this, 'filter_parent_dropdown' ), 10, 3 );
+		// Tell a limited editor on the categories screen what they may change.
+		add_action( 'isoft_fmf_category_pre_add_form', array( $this, 'render_category_scope_notice' ) );
 
 		// Reject category-change saves when the target is outside the user's reach.
 		add_action( 'save_post_isoft_fmf_file', array( $this, 'enforce_category_on_save' ), 1, 3 );
@@ -173,6 +175,41 @@ class ISOFT_FMF_Category_ACL {
 		self::$effective_cache[ $user_id ] = $set;
 		wp_cache_set( "effective_{$user_id}", $set, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		return $set;
+	}
+
+	/**
+	 * Above the add form on Downloads > Categories, for an editor limited to
+	 * some categories: which ones they may edit and add subcategories to, or
+	 * that none are assigned. Without it the screen only refuses (403 on
+	 * edit, a failed top-level add) and never says why.
+	 */
+	public function render_category_scope_notice(): void {
+		$user_id = get_current_user_id();
+		if ( ! $user_id || self::is_unrestricted( $user_id ) ) {
+			return;
+		}
+
+		$names = array();
+		foreach ( self::get_explicit( $user_id ) as $term_id ) {
+			$term = get_term( $term_id, 'isoft_fmf_category' );
+			if ( $term instanceof WP_Term ) {
+				$names[] = $term->name;
+			}
+		}
+
+		echo '<div class="notice notice-info inline isoft-fmf-category-scope"><p>';
+		if ( ! $names ) {
+			esc_html_e( 'No categories are assigned to you, so you cannot edit or add categories. An administrator can assign them on your user profile.', 'isoft-fm-foundation' );
+		} else {
+			echo esc_html(
+				sprintf(
+					/* translators: %s: comma-separated category names. */
+					__( 'You can edit these categories and add subcategories inside them: %s. Other categories are shown but cannot be changed.', 'isoft-fm-foundation' ),
+					implode( ', ', $names )
+				)
+			);
+		}
+		echo '</p></div>';
 	}
 
 	/** True if the user can write in this category (via explicit or inherited assignment). */

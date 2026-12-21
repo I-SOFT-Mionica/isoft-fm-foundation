@@ -14,6 +14,35 @@ class ISOFT_FMF_Admin_Meta_Boxes {
 		add_action( 'wp_ajax_isoft_fmf_upload_file', array( $this, 'ajax_upload_file' ) );
 		add_action( 'wp_ajax_isoft_fmf_browse_category', array( $this, 'ajax_browse_category' ) );
 		add_action( 'wp_ajax_isoft_fmf_import_file', array( $this, 'ajax_import_file' ) );
+		add_action( 'wp_ajax_isoft_fmf_files_target', array( $this, 'ajax_files_target' ) );
+	}
+
+	/**
+	 * Where uploads of a saved download go: its category's name and folder,
+	 * and whether uploads are open (saved, with a category). The block editor
+	 * saves without reloading, so the Files box asks this after each save
+	 * and unlocks itself.
+	 */
+	public function ajax_files_target(): void {
+		check_ajax_referer( 'isoft_fmf_admin', 'nonce' );
+
+		$download_id = absint( $_POST['download_id'] ?? 0 );
+		if ( ! $download_id || ! current_user_can( 'edit_post', $download_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'isoft-fm-foundation' ) ), 403 );
+		}
+
+		$category_id = self::get_download_category( $download_id );
+		$category    = $category_id ? get_term( $category_id, 'isoft_fmf_category' ) : null;
+		$saved       = 'auto-draft' !== get_post_status( $download_id );
+		$has_term    = $category instanceof WP_Term;
+
+		wp_send_json_success(
+			array(
+				'ready' => $saved && $has_term,
+				'name'  => $has_term ? $category->name : '',
+				'path'  => $has_term ? isoft_fmf_category_folder_path( $category_id ) : '',
+			)
+		);
 	}
 
 	/** Resolve the single isoft_fmf_category term id assigned to a download. */

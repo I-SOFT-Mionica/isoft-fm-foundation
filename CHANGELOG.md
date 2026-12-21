@@ -8,6 +8,12 @@ All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads
 
 - `isoft_fmf_set_file_created_at( $file_id, $created_at )`, feature `file_created_at`: an importer can correct the date a file was added (the date its download card shows) on files already attached. The date is checked as `isoft_fmf_attach_file()` checks it; one `isoft_fmf_content_changed` per changed file. Requested by an importer whose earlier runs dated every file the day of the import.
 
+### Fixed
+
+- Block editor: the Files box unlocked uploads and "From Folder" only after a manual reload, because the editor saves in the background and never redraws classic meta boxes. The box now renders both states and, after each completed save (post and meta boxes, not autosaves), asks the new AJAX action `isoft_fmf_files_target` (nonce `isoft_fmf_admin`, `edit_post`) for the category name, folder and whether uploads are open, and switches itself. A category changed and saved is picked up the same way. Server-side checks are unchanged: uploads still need a saved download with a category.
+- `isoft_fmf_card_meta_extras` now also fires on the list card of a download with no files, after "No files available.", so add-on lines show there too.
+- Downloads > Categories tells an editor limited to some categories which ones they may edit and add subcategories to, or that none are assigned (`isoft_fmf_category_pre_add_form`, `ISOFT_FMF_Category_Acl::render_category_scope_notice()`). Before, the screen refused edits and top-level adds without saying why.
+
 ## [1.0.0] — 2026-12-18
 
 0.20.3 plus the download log entry numbers (owner, 2026-12-07) and the work first built for 1.1 on branch `dev/1.1` (owner, 2026-12-13: 1.0.0 carries it).

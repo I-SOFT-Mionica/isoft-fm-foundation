@@ -16,16 +16,22 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <div class="isoft-fmf-files-wrap">
 
+	<?php
+	// Both states are rendered; the block editor saves without a reload, so
+	// admin-script.js switches them after each save (isoft_fmf_files_target).
+	$uploads_open = $category_id && ! $is_new_post;
+	?>
 	<div class="isoft-fmf-target-bar">
-		<?php if ( $category ) : ?>
+		<span class="isoft-fmf-target-set"<?php echo $category ? '' : ' hidden'; ?>>
 			<span class="dashicons dashicons-category" aria-hidden="true"></span>
 			<strong><?php esc_html_e( 'Target category:', 'isoft-fm-foundation' ); ?></strong>
-			<span class="isoft-fmf-target-name"><?php echo esc_html( $category->name ); ?></span>
+			<span class="isoft-fmf-target-name"><?php echo esc_html( $category ? $category->name : '' ); ?></span>
 			<code class="isoft-fmf-target-path"><?php echo esc_html( $category_path ); ?></code>
-		<?php else : ?>
+		</span>
+		<span class="isoft-fmf-target-unset"<?php echo $category ? ' hidden' : ''; ?>>
 			<span class="dashicons dashicons-warning" aria-hidden="true"></span>
 			<em><?php esc_html_e( 'Assign a category (in the sidebar) and save the download before uploading files.', 'isoft-fm-foundation' ); ?></em>
-		<?php endif; ?>
+		</span>
 	</div>
 
 	<?php $bundle_note = isoft_fmf_bundle_limit_note( $files ); ?>
@@ -52,7 +58,7 @@ defined( 'ABSPATH' ) || exit;
 
 		<!-- Upload tab -->
 		<div class="isoft-fmf-tab-panel is-active" data-tab="upload" role="tabpanel">
-			<?php if ( $category_id && ! $is_new_post ) : ?>
+			<div class="isoft-fmf-when-open"<?php echo $uploads_open ? '' : ' hidden'; ?>>
 				<div class="isoft-fmf-dropzone" id="isoft-fmf-dropzone">
 					<input type="file" id="isoft-fmf-file-input" multiple hidden />
 					<div class="isoft-fmf-dropzone__inner">
@@ -62,27 +68,25 @@ defined( 'ABSPATH' ) || exit;
 					</div>
 				</div>
 				<ul class="isoft-fmf-upload-queue" id="isoft-fmf-upload-queue"></ul>
-			<?php else : ?>
-				<p class="isoft-fmf-notice-warning">
-					<?php esc_html_e( 'Uploads are disabled until the download has a category and has been saved.', 'isoft-fm-foundation' ); ?>
-				</p>
-			<?php endif; ?>
+			</div>
+			<p class="isoft-fmf-notice-warning isoft-fmf-when-locked"<?php echo $uploads_open ? ' hidden' : ''; ?>>
+				<?php esc_html_e( 'Uploads are disabled until the download has a category and has been saved.', 'isoft-fm-foundation' ); ?>
+			</p>
 		</div>
 
 		<!-- Browse tab -->
 		<div class="isoft-fmf-tab-panel" data-tab="browse" role="tabpanel" hidden>
-			<?php if ( $category_id && ! $is_new_post ) : ?>
+			<div class="isoft-fmf-when-open"<?php echo $uploads_open ? '' : ' hidden'; ?>>
 				<p class="description">
 					<?php esc_html_e( 'Files already present in the category folder that are not yet linked to this download:', 'isoft-fm-foundation' ); ?>
 				</p>
 				<ul class="isoft-fmf-browse-list" id="isoft-fmf-browse-list">
 					<li class="isoft-fmf-browse-empty"><?php esc_html_e( 'Loading…', 'isoft-fm-foundation' ); ?></li>
 				</ul>
-			<?php else : ?>
-				<p class="isoft-fmf-notice-warning">
-					<?php esc_html_e( 'Assign a category and save the download before browsing its folder.', 'isoft-fm-foundation' ); ?>
-				</p>
-			<?php endif; ?>
+			</div>
+			<p class="isoft-fmf-notice-warning isoft-fmf-when-locked"<?php echo $uploads_open ? ' hidden' : ''; ?>>
+				<?php esc_html_e( 'Assign a category and save the download before browsing its folder.', 'isoft-fm-foundation' ); ?>
+			</p>
 		</div>
 
 		<!-- External URL tab -->
