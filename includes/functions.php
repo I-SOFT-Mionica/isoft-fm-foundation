@@ -1116,6 +1116,7 @@ function isoft_fmf_features(): array {
 		'search',
 		'search_index_text',
 		'visible_downloads',
+		'file_created_at',
 	);
 
 	/**
@@ -1506,6 +1507,36 @@ function isoft_fmf_add_external_link( int $download_id, string $url, array $args
  */
 function isoft_fmf_set_download_count( int $file_id, int $count ): bool {
 	return ( new ISOFT_FMF_File_Manager() )->set_count( $file_id, $count );
+}
+
+/**
+ * Change the date a file was added, the date its download card shows. For
+ * importers repairing dates carried over wrongly; announces
+ * isoft_fmf_content_changed once per file (wrap bulk runs in
+ * isoft_fmf_suspend_content_changed() / isoft_fmf_resume_content_changed()).
+ *
+ * @since 1.0.1
+ *
+ * @param int    $file_id    File row ID (any file type).
+ * @param string $created_at `Y-m-d H:i:s`, site time, a real date not in the future.
+ * @return true|WP_Error
+ */
+function isoft_fmf_set_file_created_at( int $file_id, string $created_at ): bool|WP_Error {
+	$clean = ISOFT_FMF_Files_Service::clean_created_at( $created_at );
+	if ( is_wp_error( $clean ) ) {
+		return $clean;
+	}
+	if ( '' === $clean ) {
+		return new WP_Error( 'isoft_fmf_bad_date', __( 'A date must be written as YYYY-MM-DD HH:MM:SS and may not be in the future.', 'isoft-fm-foundation' ), array( 'status' => 400 ) );
+	}
+	$manager = new ISOFT_FMF_File_Manager();
+	if ( ! $manager->get_file( $file_id ) ) {
+		return new WP_Error( 'isoft_fmf_file_not_found', __( 'File not found.', 'isoft-fm-foundation' ), array( 'status' => 404 ) );
+	}
+	if ( ! $manager->set_created_at( $file_id, $clean ) ) {
+		return new WP_Error( 'isoft_fmf_file_date_failed', __( 'Could not change the file date.', 'isoft-fm-foundation' ), array( 'status' => 500 ) );
+	}
+	return true;
 }
 
 /**

@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.0.1-dev
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -326,6 +326,10 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 1.0.1 =
+
+* **For developers:** a function for importers to correct the date a file was added, the date its download card shows; see the developer documentation.
+
 = 1.0.0 =
 
 * **Added:** search finds downloads in Cyrillic and Latin alike, with or without diacritics, in titles, descriptions, file names, categories and tags, best matches first. Progress and a rebuild button under Settings → Maintenance.
@@ -591,6 +595,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Lets importers correct file dates carried over from another system. No database changes.
 
 = 1.0.0 =
 Search in Cyrillic and Latin alike, numbered log entries, and download pages that keep a classic theme's header and footer. Adds one database table (the search index), filled in the background after the update.

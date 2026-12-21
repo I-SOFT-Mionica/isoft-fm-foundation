@@ -502,6 +502,32 @@ class ISOFT_FMF_File_Manager {
 	}
 
 	/**
+	 * Change the date a file was added (its row's created_at). The value is
+	 * already cleaned: `Y-m-d H:i:s` site time, not in the future.
+	 */
+	public function set_created_at( int $file_id, string $created_at ): bool {
+		global $wpdb;
+
+		$file = $this->get_file_uncached( $file_id );
+		if ( ! $file ) {
+			return false;
+		}
+		if ( (string) ( $file->created_at ?? '' ) === $created_at ) {
+			return true;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write; cache invalidated below.
+		$updated = $wpdb->update( $this->table, array( 'created_at' => $created_at ), array( 'id' => $file_id ), array( '%s' ), array( '%d' ) );
+		if ( false === $updated ) {
+			return false;
+		}
+
+		self::bust_cache_for( (int) $file->download_id, $file_id );
+		isoft_fmf_content_changed( 'download', (int) $file->download_id );
+		return true;
+	}
+
+	/**
 	 * Rewrite a download's cached total from its file rows.
 	 */
 	private function refresh_total( int $download_id, int $file_id ): void {

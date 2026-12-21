@@ -2,6 +2,12 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (1.0.1)
+
+### Added
+
+- `isoft_fmf_set_file_created_at( $file_id, $created_at )`, feature `file_created_at`: an importer can correct the date a file was added (the date its download card shows) on files already attached. The date is checked as `isoft_fmf_attach_file()` checks it; one `isoft_fmf_content_changed` per changed file. Requested by an importer whose earlier runs dated every file the day of the import.
+
 ## [1.0.0] — 2026-12-18
 
 0.20.3 plus the download log entry numbers (owner, 2026-12-07) and the work first built for 1.1 on branch `dev/1.1` (owner, 2026-12-13: 1.0.0 carries it).
