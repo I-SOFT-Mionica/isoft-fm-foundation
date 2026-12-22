@@ -709,6 +709,7 @@ class ISOFT_FMF_Category_ACL {
 			$tree     = $this->build_category_tree();
 			?>
 			<div class="isoft-fmf-acl-tree">
+				<input type="hidden" name="isoft_fmf_allowed_categories_sent" value="1" />
 				<?php $this->render_tree_nodes( $tree, $selected ); ?>
 			</div>
 			<?php
@@ -724,6 +725,14 @@ class ISOFT_FMF_Category_ACL {
 		// edit_user_profile_update fire; re-verify so static analysis sees it.
 		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '';
 		if ( ! wp_verify_nonce( $nonce, 'update-user_' . $user_id ) ) {
+			return;
+		}
+
+		// Only a form that carries the category field may change it. The
+		// script picker saves over REST and adds the field only when its
+		// selection has unsaved changes; without this guard every
+		// "Update User" stored an empty list (FD-10).
+		if ( ! isset( $_POST['isoft_fmf_allowed_categories_sent'] ) ) {
 			return;
 		}
 

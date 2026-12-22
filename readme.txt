@@ -22,6 +22,8 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 
 **Editors see what they may change.** On the categories screen, an editor limited to some categories now sees which ones are theirs, instead of being refused without a reason.
 
+**Editors keep their categories.** Saving a user's profile no longer removes the categories that user is allowed to work in, and categories you tick on the profile are saved whichever button you press.
+
 = What's new in 1.0.0 =
 
 **Search that understands both scripts.** Visitors find a document whether they type in Cyrillic or Latin, with or without diacritics: "rešenje", "resenje" and "решење" all find the same decision. Search looks at titles, descriptions, file names, categories and tags, and puts the best matches first. The search box on a download list now filters that list itself.
@@ -330,6 +332,7 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 = 1.0.1 =
 
+* **Fixed:** saving a user's profile with "Update User" removed the categories that user is allowed to work in. Their categories now stay, and categories ticked on the profile are saved by either button.
 * **Fixed:** in the block editor, uploads to a new download opened only after reloading the page; they now open as soon as the download is saved with a category.
 * **Fixed:** an editor limited to some categories got no explanation on the categories screen; it now names their categories.
 * **Fixed:** add-on details were missing on list entries of downloads without files.
@@ -602,7 +605,7 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 == Upgrade Notice ==
 
 = 1.0.1 =
-Uploads open right after saving in the block editor, a clearer categories screen for limited editors, and file dates importers can correct. No database changes.
+Important for sites with editors limited to some categories: saving a user's profile no longer removes their categories. Also: uploads open right after saving in the block editor, a clearer categories screen for limited editors, and file dates importers can correct. No database changes.
 
 = 1.0.0 =
 Search in Cyrillic and Latin alike, numbered log entries, and download pages that keep a classic theme's header and footer. Adds one database table (the search index), filled in the background after the update.
