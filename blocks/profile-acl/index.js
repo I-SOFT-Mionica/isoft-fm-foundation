@@ -359,6 +359,25 @@ const ProfileAclApp = ( { userId, aclRoute } ) => {
 				) ) }
 			</div>
 
+			{ /*
+			   * Unsaved ticks ride along with the profile form, so
+			   * "Update User" saves them too. With nothing unsaved the
+			   * field is left out and the server keeps what is stored.
+			   */ }
+			{ isDirty && (
+				<>
+					<input type="hidden" name="isoft_fmf_allowed_categories_sent" value="1" />
+					{ Array.from( selected ).map( ( id ) => (
+						<input
+							key={ id }
+							type="hidden"
+							name="isoft_fmf_allowed_categories[]"
+							value={ id }
+						/>
+					) ) }
+				</>
+			) }
+
 			<div style={ { marginTop: '16px', display: 'flex', gap: '8px', alignItems: 'center' } }>
 				<Button
 					variant="primary"

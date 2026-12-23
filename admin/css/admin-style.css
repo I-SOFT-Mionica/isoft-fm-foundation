@@ -38,6 +38,14 @@
 	gap: .5em;
 	flex-wrap: wrap;
 }
+.isoft-fmf-target-set,
+.isoft-fmf-target-unset {
+	display: inline-flex;
+	align-items: center;
+	gap: .5em;
+	flex-wrap: wrap;
+}
+.isoft-fmf-files-wrap [hidden] { display: none !important; }
 .isoft-fmf-target-bar .dashicons { color: #2271b1; }
 .isoft-fmf-target-bar .isoft-fmf-target-name { font-weight: 600; }
 .isoft-fmf-target-bar .isoft-fmf-target-path {

@@ -359,6 +359,7 @@ $use_summary  = $is_multi && ! $expand_files;
 			</div>
 			<div class="isoft-fmf-file-item__meta">
 				<em><?php esc_html_e( 'No files available.', 'isoft-fm-foundation' ); ?></em>
+				<?php do_action( 'isoft_fmf_card_meta_extras', $post ); ?>
 			</div>
 		</div>
 		<?php else : ?>

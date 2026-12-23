@@ -458,6 +458,58 @@
 	);
 
 	// -------------------------------------------------------------------------
+	// Unlock after a save in the block editor
+	// -------------------------------------------------------------------------
+	// The classic editor reloads on save, so the box is drawn fresh. The block
+	// editor saves in the background (the post, then the meta boxes) and never
+	// redraws this box: after each completed save, ask where uploads go now
+	// and switch the box between its locked and open states.
+	function refreshTarget() {
+		$.post(
+			ISOFT_FMF.ajaxUrl,
+			{
+				action:      'isoft_fmf_files_target',
+				nonce:       ISOFT_FMF.nonce,
+				download_id: postId,
+			},
+			function ( res ) {
+				if ( ! res || ! res.success ) {
+					return;
+				}
+				var data = res.data;
+				$( '.isoft-fmf-target-name' ).text( data.name );
+				$( '.isoft-fmf-target-path' ).text( data.path );
+				$( '.isoft-fmf-target-set' ).prop( 'hidden', ! data.name );
+				$( '.isoft-fmf-target-unset' ).prop( 'hidden', !! data.name );
+				$( '.isoft-fmf-when-open' ).prop( 'hidden', ! data.ready );
+				$( '.isoft-fmf-when-locked' ).prop( 'hidden', !! data.ready );
+				// The category may have changed: list its folder afresh.
+				browseLoaded = false;
+				if ( data.ready && $( '.isoft-fmf-tab-panel[data-tab="browse"]' ).hasClass( 'is-active' ) ) {
+					loadBrowseList();
+				}
+			}
+		);
+	}
+
+	var wpData = window.wp && window.wp.data;
+	if ( wpData && wpData.select( 'core/editor' ) ) {
+		var wasBusy = false;
+		wpData.subscribe(
+			function () {
+				var editor   = wpData.select( 'core/editor' );
+				var editPost = wpData.select( 'core/edit-post' );
+				var busy     = ( editor.isSavingPost() && ! editor.isAutosavingPost() )
+					|| !! ( editPost && editPost.isSavingMetaBoxes && editPost.isSavingMetaBoxes() );
+				if ( wasBusy && ! busy && editor.didPostSaveRequestSucceed() ) {
+					refreshTarget();
+				}
+				wasBusy = busy;
+			}
+		);
+	}
+
+	// -------------------------------------------------------------------------
 	// External link
 	// -------------------------------------------------------------------------
 	$( document ).on(

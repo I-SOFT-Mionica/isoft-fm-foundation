@@ -4,7 +4,7 @@ Tags: downloads, file manager, document management, categories, download counter
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,14 @@ Document and download manager with real on-disk folder organization, per-departm
 
 Unlike standard media plugins that dump every upload into a single dated folder, Foundation is designed for municipalities, universities, libraries, and any team that needs to manage thousands of public documents, maintain a strict category tree, and give different departments their own secure upload spaces.
 
+= What's new in 1.0.1 =
+
+**Upload right after saving.** In the block editor, the Files box opens for uploads as soon as you save a download with a category. No more reloading the page first.
+
+**Editors see what they may change.** On the categories screen, an editor limited to some categories now sees which ones are theirs, instead of being refused without a reason.
+
+**Editors keep their categories.** Saving a user's profile no longer removes the categories that user is allowed to work in, and categories you tick on the profile are saved whichever button you press.
+
 = What's new in 1.0.0 =
 
 **Search that understands both scripts.** Visitors find a document whether they type in Cyrillic or Latin, with or without diacritics: "rešenje", "resenje" and "решење" all find the same decision. Search looks at titles, descriptions, file names, categories and tags, and puts the best matches first. The search box on a download list now filters that list itself.
@@ -23,10 +31,6 @@ Unlike standard media plugins that dump every upload into a single dated folder,
 **Every log entry has a number.** The download log shows a permanent number for each entry, so you can quote it, and you can find an entry by its number. The log sorts by date both ways.
 
 **Download pages keep your site's look.** On classic themes such as Hello Elementor, a download's own page now keeps the site's header, menu and footer.
-
-= What's new in 0.20.3 =
-
-**Every download counts, also links to other websites.** A download button, a compact embed or a table list that points to a file on another website now counts the click, as the full download card and the standard list always did.
 
 = Key features =
 
@@ -326,6 +330,14 @@ The build script reads `webpack.config.js`, compiles each block's `index.js` ent
 
 == Changelog ==
 
+= 1.0.1 =
+
+* **Fixed:** saving a user's profile with "Update User" removed the categories that user is allowed to work in. Their categories now stay, and categories ticked on the profile are saved by either button.
+* **Fixed:** in the block editor, uploads to a new download opened only after reloading the page; they now open as soon as the download is saved with a category.
+* **Fixed:** an editor limited to some categories got no explanation on the categories screen; it now names their categories.
+* **Fixed:** add-on details were missing on list entries of downloads without files.
+* **For developers:** a function for importers to correct the date a file was added, the date its download card shows; see the developer documentation.
+
 = 1.0.0 =
 
 * **Added:** search finds downloads in Cyrillic and Latin alike, with or without diacritics, in titles, descriptions, file names, categories and tags, best matches first. Progress and a rebuild button under Settings → Maintenance.
@@ -591,6 +603,9 @@ Existing data (downloads, categories, files, licenses, logs, per-user category p
 * **Inline metadata editing** directly from the file list.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Important for sites with editors limited to some categories: saving a user's profile no longer removes their categories. Also: uploads open right after saving in the block editor, a clearer categories screen for limited editors, and file dates importers can correct. No database changes.
 
 = 1.0.0 =
 Search in Cyrillic and Latin alike, numbered log entries, and download pages that keep a classic theme's header and footer. Adds one database table (the search index), filled in the background after the update.
