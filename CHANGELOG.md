@@ -2,6 +2,16 @@
 
 All notable changes to **I-Soft File Manager: Foundation** (formerly i-Downloads). Format loosely based on [Keep a Changelog](https://keepachangelog.com/). Versions follow [Semantic Versioning](https://semver.org/) once we hit 1.0.0; pre-1.0 bumps are incremental and freely breaking.
 
+## [Unreleased] (1.0.2)
+
+### Added
+
+- Site Health test `isoft_fmf_scheduled_tasks` (`ISOFT_FMF_Cron_Health`): "Scheduled tasks are overdue" when due WP-Cron events of any plugin are more than 30 minutes late (`recommended`), critical after a day. Lists the five hooks with the most late events, and the likely cause and fixes in plain words, depending on whether `DISABLE_WP_CRON` is set (a hosts entry so the server reaches its own name, a server cron, or an outside request to `wp-cron.php`). Read-only via `wp_get_ready_cron_jobs()`; it never runs anyone's events. Agreed with the extensions on 2026-12-10 for after 1.0.0.
+
+### Fixed
+
+- A limited editor could open a download outside their categories in the block editor; only the save was refused (`rest_cannot_edit`), with no reason given (FD-11). `ISOFT_FMF_Category_ACL::guard_edit_screen()` on `load-post.php` now stops the edit screen first with a 403 "Not your category" page that says why. Downloads without a category still open, as before, so a new draft can get one.
+
 ## [1.0.1] — 2026-12-23
 
 ### Added

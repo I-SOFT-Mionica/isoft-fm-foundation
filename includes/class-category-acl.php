@@ -48,6 +48,10 @@ class ISOFT_FMF_Category_ACL {
 		// Tell a limited editor on the categories screen what they may change.
 		add_action( 'isoft_fmf_category_pre_add_form', array( $this, 'render_category_scope_notice' ) );
 
+		// Refuse the edit screen itself for a download outside the user's
+		// categories, with a reason, instead of failing only on save (FD-11).
+		add_action( 'load-post.php', array( $this, 'guard_edit_screen' ) );
+
 		// Reject category-change saves when the target is outside the user's reach.
 		add_action( 'save_post_isoft_fmf_file', array( $this, 'enforce_category_on_save' ), 1, 3 );
 		// The same check for block-editor (REST) saves, before anything is written.
@@ -431,6 +435,34 @@ class ISOFT_FMF_Category_ACL {
 			}
 		}
 		return $prepared_post;
+	}
+
+	/**
+	 * On post.php?action=edit for a download, a limited user who cannot edit
+	 * it is stopped before the editor loads, told why, with a 403.
+	 */
+	public function guard_edit_screen(): void {
+		// Read-only routing parameters of the screen being opened; nothing is
+		// changed here, so there is no nonce to check.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$action  = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+		$post_id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( 'edit' !== $action || ! $post_id || 'isoft_fmf_file' !== get_post_type( $post_id ) ) {
+			return;
+		}
+		$user_id = get_current_user_id();
+		if ( ! $user_id || self::is_unrestricted( $user_id ) || self::can_edit_download( $user_id, $post_id ) ) {
+			return;
+		}
+		wp_die(
+			esc_html__( 'This download is in a category that is not assigned to you, so you cannot edit it. An administrator can assign categories on your user profile.', 'isoft-fm-foundation' ),
+			esc_html__( 'Not your category', 'isoft-fm-foundation' ),
+			array(
+				'response'  => 403,
+				'back_link' => true,
+			)
+		);
 	}
 
 	public function enforce_category_on_save( int $post_id, WP_Post $post, bool $update ): void {
